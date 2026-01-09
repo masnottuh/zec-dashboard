@@ -37,6 +37,33 @@ A comprehensive web platform providing Zcash-specific data, charts, metrics, and
 - Difficulty charts
 - Recent blocks
 
+### Cycle Indicators 📊
+Advanced market cycle analysis adapted from Bitcoin metrics:
+- **2-Year Moving Average Multiplier** - Identify undervalued/overvalued conditions
+- **Pi Cycle Top Indicator** - 111-day and 350-day MA crossover signals
+- **200-Week Moving Average Heatmap** - Color-coded market temperature
+- **Privacy Cycle Indicator** - Zcash-specific shielded TX momentum
+- **MVRV Ratio & Z-Score** - Market value vs realized value
+- **Profitable Days** - Historical price position analysis
+
+### Market Signals 📈
+On-chain metrics and trading signals:
+- **MVRV (Market Value to Realized Value)** - Valuation metric
+- **NVT Ratio** - Network value to transaction volume
+- **Stock-to-Flow** - Scarcity model with deflection analysis
+- **Puell Multiple** - Mining revenue relative to yearly average
+- **Reserve Risk** - Long-term holder confidence indicator
+- **Shielded Flow Signals** - Privacy pool accumulation/distribution
+- **Composite Signal** - Combined score from all indicators
+
+### Halving Countdown ⏰
+- **Live Countdown Timer** - Days, hours, minutes, seconds to next halving
+- **Block Progress** - Visual progress bar with current/target blocks
+- **Inflation Impact** - Current vs post-halving annual inflation rates
+- **Historical Halvings** - Price and reward data from past halvings
+- **Supply Emission Schedule** - Visual chart showing 21M cap approach
+- **Bitcoin Comparison** - Side-by-side halving schedule comparison
+
 ### Block Explorer
 - Block search by height/hash
 - Transaction lookup
@@ -180,6 +207,32 @@ Or add to crontab for hourly collection:
 - `GET /api/v1/mining/profitability` - Calculate profitability
 - `GET /api/v1/mining/block-times` - Block time analysis
 
+### Cycle Indicators
+- `GET /api/v1/cycle/indicators` - All current cycle indicators
+- `GET /api/v1/cycle/two-year-ma` - 2-Year MA Multiplier data
+- `GET /api/v1/cycle/pi-cycle` - Pi Cycle Top Indicator
+- `GET /api/v1/cycle/200-week-ma` - 200-Week MA Heatmap
+- `GET /api/v1/cycle/privacy-cycle` - Privacy adoption momentum
+- `GET /api/v1/cycle/profitable-days` - Historical profitable days %
+- `GET /api/v1/cycle/mvrv` - MVRV ratio and Z-score
+
+### Market Signals
+- `GET /api/v1/signals/overview` - All market signals overview
+- `GET /api/v1/signals/composite` - Combined signal score
+- `GET /api/v1/signals/mvrv` - MVRV ratio details
+- `GET /api/v1/signals/nvt` - NVT ratio history
+- `GET /api/v1/signals/stock-to-flow` - S2F model and deflection
+- `GET /api/v1/signals/puell-multiple` - Mining revenue indicator
+- `GET /api/v1/signals/reserve-risk` - Holder confidence metric
+- `GET /api/v1/signals/shielded-flow` - Shielded pool flow analysis
+
+### Halving
+- `GET /api/v1/halving/countdown` - Live countdown to next halving
+- `GET /api/v1/halving/history` - Historical halving data
+- `GET /api/v1/halving/price-impact` - Price analysis around halvings
+- `GET /api/v1/halving/supply-schedule` - Emission schedule by era
+- `GET /api/v1/halving/comparison` - Zcash vs Bitcoin comparison
+
 Full API documentation available at `/docs` (Swagger UI) or `/redoc`.
 
 ## Architecture
@@ -195,7 +248,10 @@ zcash-insights/
 │   │   │   ├── network.py
 │   │   │   ├── shielded.py
 │   │   │   ├── explorer.py
-│   │   │   └── mining.py
+│   │   │   ├── mining.py
+│   │   │   ├── cycle_indicators.py
+│   │   │   ├── market_signals.py
+│   │   │   └── halving.py
 │   │   └── services/        # External service clients
 │   │       ├── zcash_rpc.py # Zcash node RPC client
 │   │       └── external_apis.py # CoinGecko, etc.
