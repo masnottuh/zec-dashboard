@@ -23,6 +23,9 @@ import ShieldIcon from '@mui/icons-material/Shield';
 import SearchIcon from '@mui/icons-material/Search';
 import HardwareIcon from '@mui/icons-material/Hardware';
 import NetworkCheckIcon from '@mui/icons-material/NetworkCheck';
+import TimelineIcon from '@mui/icons-material/Timeline';
+import TrendingUpIcon from '@mui/icons-material/TrendingUp';
+import EventIcon from '@mui/icons-material/Event';
 
 interface NavItem {
   label: string;
@@ -36,6 +39,9 @@ const navItems: NavItem[] = [
   { label: 'Network', path: '/network', icon: <NetworkCheckIcon /> },
   { label: 'Shielded', path: '/shielded', icon: <ShieldIcon /> },
   { label: 'Mining', path: '/mining', icon: <HardwareIcon /> },
+  { label: 'Cycle', path: '/cycle', icon: <TimelineIcon /> },
+  { label: 'Signals', path: '/signals', icon: <TrendingUpIcon /> },
+  { label: 'Halving', path: '/halving', icon: <EventIcon /> },
   { label: 'Explorer', path: '/explorer', icon: <SearchIcon /> },
 ];
 

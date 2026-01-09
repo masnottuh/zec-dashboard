@@ -17,6 +17,9 @@ from app.routers import (
     explorer_router,
     mining_router
 )
+from app.routers.cycle_indicators import router as cycle_router
+from app.routers.market_signals import router as signals_router
+from app.routers.halving import router as halving_router
 from app.services import zcash_rpc
 
 # Configure logging
@@ -110,6 +113,9 @@ app.include_router(network_router, prefix="/api/v1")
 app.include_router(shielded_router, prefix="/api/v1")
 app.include_router(explorer_router, prefix="/api/v1")
 app.include_router(mining_router, prefix="/api/v1")
+app.include_router(cycle_router, prefix="/api/v1")
+app.include_router(signals_router, prefix="/api/v1")
+app.include_router(halving_router, prefix="/api/v1")
 
 
 # Root endpoints
@@ -171,7 +177,10 @@ async def api_info():
             "network": "/api/v1/network",
             "shielded": "/api/v1/shielded",
             "explorer": "/api/v1/explorer",
-            "mining": "/api/v1/mining"
+            "mining": "/api/v1/mining",
+            "cycle_indicators": "/api/v1/cycle",
+            "market_signals": "/api/v1/signals",
+            "halving": "/api/v1/halving"
         }
     }
 

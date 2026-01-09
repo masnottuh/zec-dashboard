@@ -66,6 +66,38 @@ export const miningApi = {
   getBlockTimes: (blocks: number = 100) => api.get(`/mining/block-times?blocks=${blocks}`),
 };
 
+// Cycle Indicators endpoints
+export const cycleApi = {
+  getIndicators: () => api.get('/cycle/indicators'),
+  getTwoYearMA: (days: number = 365) => api.get(`/cycle/two-year-ma?days=${days}`),
+  getPiCycle: (days: number = 365) => api.get(`/cycle/pi-cycle?days=${days}`),
+  get200WeekMA: (days: number = 365) => api.get(`/cycle/200-week-ma?days=${days}`),
+  getPrivacyCycle: (days: number = 365) => api.get(`/cycle/privacy-cycle?days=${days}`),
+  getProfitableDays: () => api.get('/cycle/profitable-days'),
+  getMVRV: (days: number = 365) => api.get(`/cycle/mvrv?days=${days}`),
+};
+
+// Market Signals endpoints
+export const signalsApi = {
+  getOverview: () => api.get('/signals/overview'),
+  getComposite: () => api.get('/signals/composite'),
+  getMVRV: (days: number = 365) => api.get(`/signals/mvrv?days=${days}`),
+  getNVT: (days: number = 365) => api.get(`/signals/nvt?days=${days}`),
+  getStockToFlow: (days: number = 365) => api.get(`/signals/stock-to-flow?days=${days}`),
+  getPuellMultiple: (days: number = 365) => api.get(`/signals/puell-multiple?days=${days}`),
+  getReserveRisk: (days: number = 365) => api.get(`/signals/reserve-risk?days=${days}`),
+  getShieldedFlow: (days: number = 90) => api.get(`/signals/shielded-flow?days=${days}`),
+};
+
+// Halving endpoints
+export const halvingApi = {
+  getCountdown: () => api.get('/halving/countdown'),
+  getHistory: () => api.get('/halving/history'),
+  getPriceImpact: () => api.get('/halving/price-impact'),
+  getSupplySchedule: () => api.get('/halving/supply-schedule'),
+  getComparison: () => api.get('/halving/comparison'),
+};
+
 // Health check
 export const healthApi = {
   check: () => api.get('/health', { baseURL: API_BASE_URL.replace('/api/v1', '') }),

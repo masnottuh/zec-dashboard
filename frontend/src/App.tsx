@@ -8,6 +8,9 @@ import Dashboard from './pages/Dashboard';
 import Explorer from './pages/Explorer';
 import Mining from './pages/Mining';
 import Shielded from './pages/Shielded';
+import CycleIndicators from './pages/CycleIndicators';
+import MarketSignals from './pages/MarketSignals';
+import Halving from './pages/Halving';
 
 // Placeholder pages for other routes
 const Price = () => <Dashboard />; // Reuse Dashboard for now
@@ -30,6 +33,9 @@ function App() {
               <Route path="/explorer" element={<Explorer />} />
               <Route path="/explorer/block/:id" element={<Explorer />} />
               <Route path="/explorer/tx/:id" element={<Explorer />} />
+              <Route path="/cycle" element={<CycleIndicators />} />
+              <Route path="/signals" element={<MarketSignals />} />
+              <Route path="/halving" element={<Halving />} />
             </Routes>
           </Box>
         </Box>
