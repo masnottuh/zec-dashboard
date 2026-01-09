@@ -1,0 +1,75 @@
+version: '3.8'
+
+services:
+  zcash-node:
+    image: electriccoinco/zcashd:latest
+    container_name: zcash-node
+    volumes:
+      - ./db/zcash-data:/root/.zcash
+    command: >
+      zcashd
+      -regtest=0
+      -txindex=1
+      -rpcbind=0.0.0.0
+      -rpcallowip=0.0.0.0/0
+      -rpcuser=user
+      -rpcpassword=pass
+      -printtoconsole
+    ports:
+      - "8232:8232"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "zcash-cli", "-rpcuser=user", "-rpcpassword=pass", "getblockchaininfo"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  timescale-db:
+    image: timescale/timescaledb:latest-pg16
+    container_name: timescale-db
+    environment:
+      POSTGRES_DB: zcash_insights
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: securepass
+    volumes:
+      - ./db/data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d zcash_insights"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: zcash-backend
+    environment:
+      - ZCASH_RPC_URL=http://zcash-node:8232
+      - ZCASH_RPC_USER=user
+      - ZCASH_RPC_PASS=pass
+      - DB_URL=postgresql+psycopg2://admin:securepass@timescale-db:5432/zcash_insights
+    ports:
+      - "8000:8000"
+    depends_on:
+      - zcash-node
+      - timescale-db
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: zcash-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+networks:
+  default:
+    name: zcash-network
