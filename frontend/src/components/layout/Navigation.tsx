@@ -15,6 +15,8 @@ import {
   ListItemIcon,
   ListItemText,
   ListItemButton,
+  Menu,
+  MenuItem,
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import DashboardIcon from '@mui/icons-material/Dashboard';
@@ -26,11 +28,16 @@ import NetworkCheckIcon from '@mui/icons-material/NetworkCheck';
 import TimelineIcon from '@mui/icons-material/Timeline';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import EventIcon from '@mui/icons-material/Event';
+import StorageIcon from '@mui/icons-material/Storage';
+import MemoryIcon from '@mui/icons-material/Memory';
+import SpeedIcon from '@mui/icons-material/Speed';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 
 interface NavItem {
   label: string;
   path: string;
   icon: React.ReactNode;
+  children?: NavItem[];
 }
 
 const navItems: NavItem[] = [
@@ -42,6 +49,9 @@ const navItems: NavItem[] = [
   { label: 'Cycle', path: '/cycle', icon: <TimelineIcon /> },
   { label: 'Signals', path: '/signals', icon: <TrendingUpIcon /> },
   { label: 'Halving', path: '/halving', icon: <EventIcon /> },
+  { label: 'Block Details', path: '/block-details', icon: <StorageIcon /> },
+  { label: 'Extended Mining', path: '/extended-mining', icon: <MemoryIcon /> },
+  { label: 'Network Activity', path: '/detailed-network', icon: <SpeedIcon /> },
   { label: 'Explorer', path: '/explorer', icon: <SearchIcon /> },
 ];
 

@@ -56,6 +56,12 @@ async def get_market_signals_overview(db: Session = Depends(get_db)):
             "signal": latest.nvt_signal,
             "interpretation": _get_nvt_interpretation(latest.nvt_signal)
         },
+        "nvts": {
+            "nvt_90d_ma": latest.nvt_90d_ma,
+            "ratio": latest.nvts_ratio,
+            "signal": latest.nvts_signal,
+            "interpretation": _get_nvts_interpretation(latest.nvts_signal)
+        },
         "stock_to_flow": {
             "circulating_supply": latest.circulating_supply,
             "annual_inflation": latest.annual_inflation,
@@ -180,6 +186,71 @@ async def get_nvt_ratio(
             "undervalued": {"max": 50, "description": "High relative usage"},
             "fair_value": {"min": 50, "max": 90, "description": "Normal usage"},
             "overvalued": {"min": 90, "description": "Low relative usage"}
+        }
+    }
+
+
+@router.get("/nvts")
+async def get_nvts_ratio(
+    days: int = Query(default=365, ge=30, le=2000),
+    db: Session = Depends(get_db)
+):
+    """
+    Get NVTS (NVT Signal) ratio data - 90-day moving average variant of NVT.
+    
+    NVTS smooths out NVT volatility using a 90-day moving average of
+    transaction volume, making it more responsive to market bottoms.
+    
+    Signals:
+    - NVTS < 45: Potentially undervalued
+    - NVTS 45-150: Normal range  
+    - NVTS > 150: Potentially overvalued
+    
+    Note: For Zcash, this metric includes estimated shielded transaction volume.
+    """
+    history = db.query(MarketSignalMetric).order_by(
+        desc(MarketSignalMetric.timestamp)
+    ).limit(days).all()
+    
+    if not history:
+        raise HTTPException(status_code=404, detail="No NVTS data available")
+    
+    data = []
+    for record in reversed(history):
+        data.append({
+            "timestamp": record.timestamp,
+            "market_cap": record.market_cap_usd,
+            "daily_tx_volume": record.daily_tx_volume_usd,
+            "nvt_90d_ma": record.nvt_90d_ma,
+            "nvts_ratio": record.nvts_ratio,
+            "nvt_ratio": record.nvt_ratio,  # Include standard NVT for comparison
+            "signal": record.nvts_signal
+        })
+    
+    # Calculate statistics
+    ratios = [d["nvts_ratio"] for d in data if d["nvts_ratio"]]
+    
+    return {
+        "indicator": "nvts",
+        "description": "NVT Signal - 90-day moving average variant of NVT ratio",
+        "current": data[-1] if data else None,
+        "statistics": {
+            "mean": np.mean(ratios) if ratios else None,
+            "median": np.median(ratios) if ratios else None,
+            "min": min(ratios) if ratios else None,
+            "max": max(ratios) if ratios else None
+        },
+        "history": data,
+        "note": "NVTS is more responsive to market bottoms than standard NVT",
+        "zcash_note": "Includes estimated value from shielded transactions",
+        "thresholds": {
+            "undervalued": {"max": 45, "description": "Network may be undervalued", "color": "#4CAF50"},
+            "fair_value": {"min": 45, "max": 150, "description": "Normal valuation range", "color": "#2196F3"},
+            "overvalued": {"min": 150, "description": "Network may be overvalued", "color": "#F44336"}
+        },
+        "comparison": {
+            "nvt_description": "Standard NVT uses daily tx volume",
+            "nvts_description": "NVTS uses 90-day MA of tx volume for smoothing"
         }
     }
 
@@ -564,6 +635,16 @@ def _get_nvt_interpretation(signal: str) -> str:
         "undervalued": "🟢 High network usage relative to market cap",
         "fair": "🟡 Network usage proportional to market cap",
         "overvalued": "🔴 Low network usage relative to market cap"
+    }
+    return interpretations.get(signal, "Unknown signal")
+
+
+def _get_nvts_interpretation(signal: str) -> str:
+    """Interpretation for NVTS (90-day MA variant of NVT)."""
+    interpretations = {
+        "undervalued": "🟢 NVTS below 45 - network potentially undervalued based on smoothed tx volume",
+        "fair": "🟡 NVTS in normal range (45-150) - fair valuation",
+        "overvalued": "🔴 NVTS above 150 - network potentially overvalued relative to smoothed usage"
     }
     return interpretations.get(signal, "Unknown signal")
 

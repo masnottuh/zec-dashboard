@@ -11,6 +11,9 @@ import Shielded from './pages/Shielded';
 import CycleIndicators from './pages/CycleIndicators';
 import MarketSignals from './pages/MarketSignals';
 import Halving from './pages/Halving';
+import BlockDetails from './pages/BlockDetails';
+import ExtendedMining from './pages/ExtendedMining';
+import DetailedNetwork from './pages/DetailedNetwork';
 
 // Placeholder pages for other routes
 const Price = () => <Dashboard />; // Reuse Dashboard for now
@@ -36,6 +39,9 @@ function App() {
               <Route path="/cycle" element={<CycleIndicators />} />
               <Route path="/signals" element={<MarketSignals />} />
               <Route path="/halving" element={<Halving />} />
+              <Route path="/block-details" element={<BlockDetails />} />
+              <Route path="/extended-mining" element={<ExtendedMining />} />
+              <Route path="/detailed-network" element={<DetailedNetwork />} />
             </Routes>
           </Box>
         </Box>

@@ -2,7 +2,8 @@
 Database models for Zcash Insights
 Using SQLAlchemy with TimescaleDB for time-series data
 """
-from sqlalchemy import create_engine, Column, Integer, Float, String, DateTime, Index, Text
+from sqlalchemy import create_engine, Column, Integer, Float, String, DateTime, Index, Text, BigInteger
+from sqlalchemy.dialects.postgresql import JSON
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, Session
 from sqlalchemy.sql import func
@@ -225,6 +226,11 @@ class MarketSignalMetric(Base):
     nvt_ratio = Column(Float)
     nvt_signal = Column(String(20))
     
+    # NVTS (90-day MA variant of NVT)
+    nvt_90d_ma = Column(Float)  # 90-day moving average of tx volume
+    nvts_ratio = Column(Float)  # Market cap / 90d MA tx volume
+    nvts_signal = Column(String(20))
+    
     # Stock-to-Flow
     circulating_supply = Column(Float)
     annual_inflation = Column(Float)
@@ -321,6 +327,177 @@ class NetworkActivityMetric(Base):
     )
 
 
+# ============ BLOCK DETAILS ============
+
+class BlockDetailMetric(Base):
+    """Detailed blockchain metrics - blockchain.com Block Details equivalent."""
+    __tablename__ = 'block_detail_metrics'
+    
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    timestamp = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+    
+    # Blockchain Size
+    blockchain_size_bytes = Column(BigInteger)  # Total size in bytes
+    blockchain_size_mb = Column(Float)  # Size in MB
+    blockchain_size_growth_24h = Column(Float)  # 24h growth in MB
+    
+    # Average Block Size
+    avg_block_size_bytes = Column(Float)
+    avg_block_size_mb = Column(Float)
+    
+    # Transactions Per Block
+    avg_transactions_per_block = Column(Float)
+    max_transactions_per_block = Column(Integer)
+    min_transactions_per_block = Column(Integer)
+    
+    # Payments Per Block (outputs - change)
+    avg_payments_per_block = Column(Float)
+    total_payments_24h = Column(Integer)
+    
+    # Total Number of Transactions
+    total_transactions_all_time = Column(BigInteger)
+    total_transactions_24h = Column(Integer)
+    total_transactions_7d = Column(Integer)
+    total_transactions_30d = Column(Integer)
+    
+    # Confirmation Time
+    median_confirmation_time = Column(Float)  # In seconds
+    avg_confirmation_time = Column(Float)  # In seconds
+    confirmation_time_std = Column(Float)  # Standard deviation
+    
+    # Block interval
+    avg_block_interval = Column(Float)  # Target is 75 seconds
+    
+    __table_args__ = (
+        Index('idx_block_detail_timestamp', 'timestamp'),
+    )
+
+
+# ============ EXTENDED MINING ============
+
+class ExtendedMiningMetric(Base):
+    """Extended mining metrics including fees and distribution."""
+    __tablename__ = 'extended_mining_metrics'
+    
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    timestamp = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+    
+    # Hashrate Distribution (JSON for pool breakdown)
+    hashrate_distribution = Column(JSON)  # {"pool_name": percentage, ...}
+    total_network_hashrate = Column(Float)
+    hashrate_unit = Column(String(10))  # "MH/s", "GH/s", etc.
+    
+    # Historical Hashrate
+    hashrate_change_24h = Column(Float)
+    hashrate_change_7d = Column(Float)
+    hashrate_change_30d = Column(Float)
+    
+    # Transaction Fees
+    total_tx_fees_zec = Column(Float)
+    total_tx_fees_usd = Column(Float)
+    fees_per_tx_zec = Column(Float)
+    fees_per_tx_usd = Column(Float)
+    median_fee_zec = Column(Float)
+    median_fee_usd = Column(Float)
+    
+    # Cost Metrics
+    cost_pct_of_tx_volume = Column(Float)  # Fees as % of total tx volume
+    cost_per_tx_zec = Column(Float)
+    cost_per_tx_usd = Column(Float)
+    
+    # Miners Revenue
+    block_rewards_zec = Column(Float)
+    block_rewards_usd = Column(Float)
+    total_mining_revenue_zec = Column(Float)  # Rewards + fees
+    total_mining_revenue_usd = Column(Float)
+    
+    # Dev Fund (Zcash-specific)
+    dev_fund_allocation_zec = Column(Float)  # 20% of block reward
+    dev_fund_allocation_usd = Column(Float)
+    miner_actual_revenue_zec = Column(Float)  # 80% of block reward + fees
+    miner_actual_revenue_usd = Column(Float)
+    
+    # Revenue Per Hash
+    revenue_per_hash = Column(Float)  # ZEC per hash
+    
+    # Block Statistics
+    blocks_mined_24h = Column(Integer)
+    empty_blocks_24h = Column(Integer)
+    avg_block_reward = Column(Float)
+    
+    __table_args__ = (
+        Index('idx_extended_mining_timestamp', 'timestamp'),
+    )
+
+
+# ============ DETAILED NETWORK ACTIVITY ============
+
+class DetailedNetworkMetric(Base):
+    """Detailed network activity metrics - blockchain.com Network Activity equivalent."""
+    __tablename__ = 'detailed_network_metrics'
+    
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    timestamp = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+    
+    # Transaction Rate
+    tx_rate_per_second = Column(Float)
+    tx_rate_per_minute = Column(Float)
+    tx_rate_per_hour = Column(Float)
+    peak_tx_rate_24h = Column(Float)
+    
+    # Output Value
+    output_value_zec = Column(Float)
+    output_value_usd = Column(Float)
+    transparent_output_zec = Column(Float)
+    shielded_output_zec = Column(Float)  # Estimated
+    
+    # Mempool Statistics
+    mempool_tx_count = Column(Integer)
+    mempool_tx_count_change_1h = Column(Integer)
+    mempool_size_bytes = Column(Integer)
+    mempool_size_growth_rate = Column(Float)  # Bytes per second
+    mempool_total_fees = Column(Float)  # Total fees in mempool
+    
+    # Mempool Fee Levels (JSON for fee buckets)
+    mempool_bytes_per_fee_level = Column(JSON)  # {"0.0001": bytes, "0.0005": bytes, ...}
+    mempool_min_fee_rate = Column(Float)
+    mempool_max_fee_rate = Column(Float)
+    mempool_median_fee_rate = Column(Float)
+    
+    # UTXO Set (and shielded notes)
+    utxo_count = Column(BigInteger)
+    utxo_set_size_bytes = Column(BigInteger)
+    sapling_notes_count = Column(BigInteger)  # Zcash-specific
+    orchard_notes_count = Column(BigInteger)  # Zcash-specific
+    total_notes_count = Column(BigInteger)
+    
+    # Transactions Excluding Popular Addresses
+    tx_excluding_popular = Column(Integer)  # Excluding exchanges, pools
+    popular_addresses_tx_pct = Column(Float)  # % of tx from popular addresses
+    
+    # Estimated Transaction Value
+    estimated_tx_value_zec = Column(Float)
+    estimated_tx_value_usd = Column(Float)
+    estimated_real_value_zec = Column(Float)  # Excluding change
+    estimated_real_value_usd = Column(Float)
+    
+    # Address Statistics
+    unique_senders_24h = Column(Integer)
+    unique_receivers_24h = Column(Integer)
+    address_reuse_pct = Column(Float)
+    
+    # Privacy Metrics (Zcash-specific)
+    fully_shielded_tx_pct = Column(Float)
+    transparent_only_tx_pct = Column(Float)
+    z_to_z_tx_count = Column(Integer)
+    t_to_z_tx_count = Column(Integer)
+    z_to_t_tx_count = Column(Integer)
+    
+    __table_args__ = (
+        Index('idx_detailed_network_timestamp', 'timestamp'),
+    )
+
+
 # ============ HISTORICAL PRICE DATA ============
 
 class HistoricalPrice(Base):
@@ -364,6 +541,9 @@ def init_timescale_hypertables(db: Session):
         "SELECT create_hypertable('halving_metrics', 'timestamp', if_not_exists => TRUE);",
         "SELECT create_hypertable('network_activity_metrics', 'timestamp', if_not_exists => TRUE);",
         "SELECT create_hypertable('historical_prices', 'date', if_not_exists => TRUE);",
+        "SELECT create_hypertable('block_detail_metrics', 'timestamp', if_not_exists => TRUE);",
+        "SELECT create_hypertable('extended_mining_metrics', 'timestamp', if_not_exists => TRUE);",
+        "SELECT create_hypertable('detailed_network_metrics', 'timestamp', if_not_exists => TRUE);",
     ]
     
     for query in hypertable_queries:
