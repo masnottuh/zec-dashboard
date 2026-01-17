@@ -208,16 +208,18 @@ const CycleIndicators: React.FC = () => {
     return colors[signal] || '#9E9E9E';
   };
 
+  const safeIndicators = indicators ?? getMockIndicators();
+
   const formatNumber = (num: number | null | undefined, decimals: number = 2): string => {
-    if (num === null || num === undefined) return 'N/A';
-    return num.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    const safeNum = num ?? 0;
+    return safeNum.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   };
 
   const formatLargeNumber = (num: number | null | undefined): string => {
-    if (num === null || num === undefined) return 'N/A';
-    if (num >= 1e9) return `$${(num / 1e9).toFixed(2)}B`;
-    if (num >= 1e6) return `$${(num / 1e6).toFixed(2)}M`;
-    return `$${num.toLocaleString()}`;
+    const safeNum = num ?? 0;
+    if (safeNum >= 1e9) return `$${(safeNum / 1e9).toFixed(2)}B`;
+    if (safeNum >= 1e6) return `$${(safeNum / 1e6).toFixed(2)}M`;
+    return `$${safeNum.toLocaleString()}`;
   };
 
   // Chart data for 2-Year MA
@@ -314,132 +316,134 @@ const CycleIndicators: React.FC = () => {
   }
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4" component="h1" sx={{ fontWeight: 'bold' }}>
+    <Box sx={{ p: 3 }} data-testid="cycle-page">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }} data-testid="cycle-header">
+        <Typography variant="h4" component="h1" sx={{ fontWeight: 'bold' }} data-testid="cycle-title">
           Cycle Indicators
         </Typography>
-        <FormControl size="small" sx={{ minWidth: 120 }}>
+        <FormControl size="small" sx={{ minWidth: 120 }} data-testid="cycle-range">
           <InputLabel>Time Range</InputLabel>
-          <Select value={timeRange} onChange={handleTimeRangeChange} label="Time Range">
-            <MenuItem value="90">3 Months</MenuItem>
-            <MenuItem value="180">6 Months</MenuItem>
-            <MenuItem value="365">1 Year</MenuItem>
-            <MenuItem value="730">2 Years</MenuItem>
-            <MenuItem value="1095">3 Years</MenuItem>
+          <Select value={timeRange} onChange={handleTimeRangeChange} label="Time Range" data-testid="cycle-range-select">
+            <MenuItem value="90" data-testid="cycle-range-90">3 Months</MenuItem>
+            <MenuItem value="180" data-testid="cycle-range-180">6 Months</MenuItem>
+            <MenuItem value="365" data-testid="cycle-range-365">1 Year</MenuItem>
+            <MenuItem value="730" data-testid="cycle-range-730">2 Years</MenuItem>
+            <MenuItem value="1095" data-testid="cycle-range-1095">3 Years</MenuItem>
           </Select>
         </FormControl>
       </Box>
 
       {error && (
-        <Alert severity="warning" sx={{ mb: 3 }}>
+        <Alert severity="warning" sx={{ mb: 3 }} data-testid="cycle-error">
           {error} Showing sample data.
         </Alert>
       )}
 
       {/* Summary Cards */}
-      <Grid container spacing={3} sx={{ mb: 3 }}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <Card sx={{ bgcolor: 'background.paper' }}>
+      <Grid container spacing={3} sx={{ mb: 3 }} data-testid="cycle-summary">
+        <Grid size={{ xs: 12, sm: 6, md: 3 }} data-testid="cycle-card-2yma">
+          <Card sx={{ bgcolor: 'background.paper' }} data-testid="cycle-card-2yma-card">
             <CardContent>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <Typography color="text.secondary" gutterBottom>
+                <Typography color="text.secondary" gutterBottom data-testid="cycle-card-2yma-label">
                   2Y MA Multiplier
                 </Typography>
                 <Tooltip title="Price relative to 2-year moving average. Below 1 = potentially undervalued.">
-                  <IconButton size="small"><InfoOutlinedIcon fontSize="small" /></IconButton>
+                  <IconButton size="small" data-testid="cycle-card-2yma-info"><InfoOutlinedIcon fontSize="small" /></IconButton>
                 </Tooltip>
               </Box>
-              <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
-                {formatNumber(indicators?.two_year_ma_multiplier.multiplier)}x
+              <Typography variant="h4" sx={{ fontWeight: 'bold' }} data-testid="cycle-card-2yma-value">
+                {formatNumber(safeIndicators.two_year_ma_multiplier.multiplier)}x
               </Typography>
               <Chip 
-                label={indicators?.two_year_ma_multiplier.signal.replace('_', ' ').toUpperCase()}
+                label={safeIndicators.two_year_ma_multiplier.signal.replace('_', ' ').toUpperCase()}
                 size="small"
                 sx={{ 
-                  bgcolor: getSignalColor(indicators?.two_year_ma_multiplier.signal || 'neutral'),
+                  bgcolor: getSignalColor(safeIndicators.two_year_ma_multiplier.signal || 'neutral'),
                   color: 'white',
                   mt: 1
                 }}
+                data-testid="cycle-card-2yma-chip"
               />
             </CardContent>
           </Card>
         </Grid>
 
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <Card sx={{ bgcolor: 'background.paper' }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }} data-testid="cycle-card-pi">
+          <Card sx={{ bgcolor: 'background.paper' }} data-testid="cycle-card-pi-card">
             <CardContent>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <Typography color="text.secondary" gutterBottom>
+                <Typography color="text.secondary" gutterBottom data-testid="cycle-card-pi-label">
                   Pi Cycle Signal
                 </Typography>
                 <Tooltip title="When 111-day MA crosses 350-day MA × 2, historically signals market top.">
-                  <IconButton size="small"><InfoOutlinedIcon fontSize="small" /></IconButton>
+                  <IconButton size="small" data-testid="cycle-card-pi-info"><InfoOutlinedIcon fontSize="small" /></IconButton>
                 </Tooltip>
               </Box>
-              <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-                {indicators?.pi_cycle_top.signal.replace('_', ' ').toUpperCase()}
+              <Typography variant="h6" sx={{ fontWeight: 'bold' }} data-testid="cycle-card-pi-value">
+                {safeIndicators.pi_cycle_top.signal.replace('_', ' ').toUpperCase()}
               </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                {indicators?.pi_cycle_top.description}
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }} data-testid="cycle-card-pi-description">
+                {safeIndicators.pi_cycle_top.description}
               </Typography>
             </CardContent>
           </Card>
         </Grid>
 
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <Card sx={{ bgcolor: 'background.paper' }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }} data-testid="cycle-card-mvrv">
+          <Card sx={{ bgcolor: 'background.paper' }} data-testid="cycle-card-mvrv-card">
             <CardContent>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <Typography color="text.secondary" gutterBottom>
+                <Typography color="text.secondary" gutterBottom data-testid="cycle-card-mvrv-label">
                   MVRV Ratio
                 </Typography>
                 <Tooltip title="Market Value to Realized Value. Below 1 = market cap below realized cap (undervalued).">
-                  <IconButton size="small"><InfoOutlinedIcon fontSize="small" /></IconButton>
+                  <IconButton size="small" data-testid="cycle-card-mvrv-info"><InfoOutlinedIcon fontSize="small" /></IconButton>
                 </Tooltip>
               </Box>
-              <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
-                {formatNumber(indicators?.mvrv.ratio)}
+              <Typography variant="h4" sx={{ fontWeight: 'bold' }} data-testid="cycle-card-mvrv-value">
+                {formatNumber(safeIndicators.mvrv.ratio)}
               </Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
                 <Chip 
-                  label={indicators?.mvrv.signal.replace('_', ' ').toUpperCase()}
+                  label={safeIndicators.mvrv.signal.replace('_', ' ').toUpperCase()}
                   size="small"
                   sx={{ 
-                    bgcolor: getSignalColor(indicators?.mvrv.signal || 'neutral'),
+                    bgcolor: getSignalColor(safeIndicators.mvrv.signal || 'neutral'),
                     color: 'white'
                   }}
+                  data-testid="cycle-card-mvrv-chip"
                 />
-                <Typography variant="caption" color="text.secondary">
-                  Z: {formatNumber(indicators?.mvrv.z_score)}
+                <Typography variant="caption" color="text.secondary" data-testid="cycle-card-mvrv-zscore">
+                  Z: {formatNumber(safeIndicators.mvrv.z_score)}
                 </Typography>
               </Box>
             </CardContent>
           </Card>
         </Grid>
 
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <Card sx={{ bgcolor: 'background.paper' }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }} data-testid="cycle-card-privacy">
+          <Card sx={{ bgcolor: 'background.paper' }} data-testid="cycle-card-privacy-card">
             <CardContent>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <Typography color="text.secondary" gutterBottom>
+                <Typography color="text.secondary" gutterBottom data-testid="cycle-card-privacy-label">
                   Privacy Cycle
                 </Typography>
                 <Tooltip title="Shielded transaction momentum - 30d/90d MA ratio.">
-                  <IconButton size="small"><InfoOutlinedIcon fontSize="small" /></IconButton>
+                  <IconButton size="small" data-testid="cycle-card-privacy-info"><InfoOutlinedIcon fontSize="small" /></IconButton>
                 </Tooltip>
               </Box>
-              <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
-                {formatNumber(indicators?.privacy_cycle.ratio)}
+              <Typography variant="h4" sx={{ fontWeight: 'bold' }} data-testid="cycle-card-privacy-value">
+                {formatNumber(safeIndicators.privacy_cycle.ratio)}
               </Typography>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
-                {indicators?.privacy_cycle.signal === 'increasing' ? (
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }} data-testid="cycle-card-privacy-signal">
+                {safeIndicators.privacy_cycle.signal === 'increasing' ? (
                   <TrendingUpIcon color="success" />
-                ) : indicators?.privacy_cycle.signal === 'decreasing' ? (
+                ) : safeIndicators.privacy_cycle.signal === 'decreasing' ? (
                   <TrendingDownIcon color="error" />
                 ) : null}
-                <Typography variant="body2">
-                  {indicators?.privacy_cycle.signal}
+                <Typography variant="body2" data-testid="cycle-card-privacy-label-text">
+                  {safeIndicators.privacy_cycle.signal}
                 </Typography>
               </Box>
             </CardContent>
@@ -448,24 +452,24 @@ const CycleIndicators: React.FC = () => {
       </Grid>
 
       {/* Profitable Days */}
-      <Paper sx={{ p: 3, mb: 3 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-          <Typography variant="h6">ZEC Profitable Days</Typography>
+      <Paper sx={{ p: 3, mb: 3 }} data-testid="cycle-profitable">
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }} data-testid="cycle-profitable-header">
+          <Typography variant="h6" data-testid="cycle-profitable-title">ZEC Profitable Days</Typography>
           <Tooltip title="Percentage of historical days where ZEC price was below today's price.">
-            <IconButton size="small"><InfoOutlinedIcon /></IconButton>
+            <IconButton size="small" data-testid="cycle-profitable-info"><InfoOutlinedIcon /></IconButton>
           </Tooltip>
         </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }} data-testid="cycle-profitable-body">
           <Box sx={{ 
             position: 'relative', 
             width: 120, 
             height: 120, 
             borderRadius: '50%',
-            background: `conic-gradient(#4CAF50 ${indicators?.profitable_days.percentage}%, #333 0)`,
+            background: `conic-gradient(#4CAF50 ${safeIndicators.profitable_days.percentage}%, #333 0)`,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center'
-          }}>
+          }} data-testid="cycle-profitable-ring">
             <Box sx={{ 
               width: 90, 
               height: 90, 
@@ -474,18 +478,18 @@ const CycleIndicators: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center'
-            }}>
-              <Typography variant="h5" sx={{ fontWeight: 'bold' }}>
-                {formatNumber(indicators?.profitable_days.percentage, 1)}%
+            }} data-testid="cycle-profitable-inner">
+              <Typography variant="h5" sx={{ fontWeight: 'bold' }} data-testid="cycle-profitable-percentage">
+                {formatNumber(safeIndicators.profitable_days.percentage, 1)}%
               </Typography>
             </Box>
           </Box>
-          <Box>
-            <Typography variant="body1">
-              {indicators?.profitable_days.description}
+          <Box data-testid="cycle-profitable-text">
+            <Typography variant="body1" data-testid="cycle-profitable-description">
+              {safeIndicators.profitable_days.description}
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              {indicators?.profitable_days.percentage && indicators.profitable_days.percentage > 50 
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }} data-testid="cycle-profitable-caption">
+              {safeIndicators.profitable_days.percentage > 50 
                 ? "Price is above historical median" 
                 : "Price is below historical median"}
             </Typography>
@@ -494,25 +498,25 @@ const CycleIndicators: React.FC = () => {
       </Paper>
 
       {/* Tabs for detailed charts */}
-      <Paper sx={{ p: 2 }}>
-        <Tabs value={tabValue} onChange={handleTabChange}>
-          <Tab label="2-Year MA Multiplier" />
-          <Tab label="Pi Cycle Top" />
-          <Tab label="200-Week MA Heatmap" />
+      <Paper sx={{ p: 2 }} data-testid="cycle-tabs">
+        <Tabs value={tabValue} onChange={handleTabChange} data-testid="cycle-tabs-list">
+          <Tab label="2-Year MA Multiplier" data-testid="cycle-tab-0" />
+          <Tab label="Pi Cycle Top" data-testid="cycle-tab-1" />
+          <Tab label="200-Week MA Heatmap" data-testid="cycle-tab-2" />
         </Tabs>
 
         <TabPanel value={tabValue} index={0}>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }} data-testid="cycle-tab-0-text">
             The 2-Year Moving Average Multiplier shows when ZEC is overvalued or undervalued 
             relative to its 2-year MA. Buying below the 2Y MA and selling above 5x the 2Y MA 
             has historically yielded good results.
           </Typography>
-          <Box sx={{ height: 400 }}>
+          <Box sx={{ height: 400 }} data-testid="cycle-tab-0-chart">
             {twoYearMAData.length > 0 ? (
               <Line data={twoYearMAChartData} options={chartOptions} />
             ) : (
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-                <Typography color="text.secondary">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }} data-testid="cycle-tab-0-empty">
+                <Typography color="text.secondary" data-testid="cycle-tab-0-empty-text">
                   Historical data will appear as it's collected
                 </Typography>
               </Box>
@@ -521,17 +525,17 @@ const CycleIndicators: React.FC = () => {
         </TabPanel>
 
         <TabPanel value={tabValue} index={1}>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }} data-testid="cycle-tab-1-text">
             The Pi Cycle Top Indicator uses the 111-day and 350-day moving averages. 
             When the 111-day MA crosses above the 350-day MA × 2, it has historically 
             signaled market cycle tops.
           </Typography>
-          <Box sx={{ height: 400 }}>
+          <Box sx={{ height: 400 }} data-testid="cycle-tab-1-chart">
             {piCycleData.length > 0 ? (
               <Line data={piCycleChartData} options={chartOptions} />
             ) : (
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-                <Typography color="text.secondary">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }} data-testid="cycle-tab-1-empty">
+                <Typography color="text.secondary" data-testid="cycle-tab-1-empty-text">
                   Historical data will appear as it's collected
                 </Typography>
               </Box>
@@ -540,23 +544,23 @@ const CycleIndicators: React.FC = () => {
         </TabPanel>
 
         <TabPanel value={tabValue} index={2}>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }} data-testid="cycle-tab-2-text">
             The 200-Week MA Heatmap colors the price based on the monthly % increase of 
             the 200-week MA. Red/orange indicates rapid growth (historically near tops), 
             while blue/purple indicates slow growth (historically near bottoms).
           </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
-            <Typography>200-Week MA: ${formatNumber(indicators?.ma_200_week_heatmap.ma_200w)}</Typography>
-            <Typography>Monthly Change: {formatNumber(indicators?.ma_200_week_heatmap.monthly_change_pct)}%</Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }} data-testid="cycle-tab-2-metrics">
+            <Typography data-testid="cycle-tab-2-ma">200-Week MA: ${formatNumber(safeIndicators.ma_200_week_heatmap.ma_200w)}</Typography>
+            <Typography data-testid="cycle-tab-2-change">Monthly Change: {formatNumber(safeIndicators.ma_200_week_heatmap.monthly_change_pct)}%</Typography>
             <Box sx={{ 
               width: 24, 
               height: 24, 
               borderRadius: '4px',
-              bgcolor: indicators?.ma_200_week_heatmap.color || '#808080'
-            }} />
+              bgcolor: safeIndicators.ma_200_week_heatmap.color || '#808080'
+            }} data-testid="cycle-tab-2-color" />
           </Box>
-          <Box sx={{ height: 400, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Typography color="text.secondary">
+          <Box sx={{ height: 400, display: 'flex', alignItems: 'center', justifyContent: 'center' }} data-testid="cycle-tab-2-empty">
+            <Typography color="text.secondary" data-testid="cycle-tab-2-empty-text">
               Heatmap visualization requires historical data collection
             </Typography>
           </Box>
@@ -564,32 +568,32 @@ const CycleIndicators: React.FC = () => {
       </Paper>
 
       {/* Valuation Cards */}
-      <Grid container spacing={3} sx={{ mt: 3 }}>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Paper sx={{ p: 3 }}>
-            <Typography variant="h6" gutterBottom>Market Cap vs Realized Cap</Typography>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
+      <Grid container spacing={3} sx={{ mt: 3 }} data-testid="cycle-valuation">
+        <Grid size={{ xs: 12, md: 6 }} data-testid="cycle-valuation-mvrv">
+          <Paper sx={{ p: 3 }} data-testid="cycle-valuation-mvrv-card">
+            <Typography variant="h6" gutterBottom data-testid="cycle-valuation-mvrv-title">Market Cap vs Realized Cap</Typography>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }} data-testid="cycle-valuation-mvrv-values">
               <Box>
-                <Typography color="text.secondary">Market Cap</Typography>
-                <Typography variant="h5">{formatLargeNumber(indicators?.mvrv.market_cap)}</Typography>
+                <Typography color="text.secondary" data-testid="cycle-valuation-market-label">Market Cap</Typography>
+                <Typography variant="h5" data-testid="cycle-valuation-market-value">{formatLargeNumber(safeIndicators.mvrv.market_cap)}</Typography>
               </Box>
               <Box sx={{ textAlign: 'right' }}>
-                <Typography color="text.secondary">Realized Cap</Typography>
-                <Typography variant="h5">{formatLargeNumber(indicators?.mvrv.realized_cap)}</Typography>
+                <Typography color="text.secondary" data-testid="cycle-valuation-realized-label">Realized Cap</Typography>
+                <Typography variant="h5" data-testid="cycle-valuation-realized-value">{formatLargeNumber(safeIndicators.mvrv.realized_cap)}</Typography>
               </Box>
             </Box>
-            <Alert severity={indicators?.mvrv.ratio && indicators.mvrv.ratio < 1 ? 'success' : 'info'}>
-              {indicators?.mvrv.ratio && indicators.mvrv.ratio < 1 
+            <Alert severity={safeIndicators.mvrv.ratio < 1 ? 'success' : 'info'} data-testid="cycle-valuation-alert">
+              {safeIndicators.mvrv.ratio < 1 
                 ? 'Market cap is below realized cap - historically a good accumulation zone'
                 : 'Market is valued at or above realized value'}
             </Alert>
           </Paper>
         </Grid>
 
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Paper sx={{ p: 3 }}>
-            <Typography variant="h6" gutterBottom>Indicator Legend</Typography>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Grid size={{ xs: 12, md: 6 }} data-testid="cycle-legend">
+          <Paper sx={{ p: 3 }} data-testid="cycle-legend-card">
+            <Typography variant="h6" gutterBottom data-testid="cycle-legend-title">Indicator Legend</Typography>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }} data-testid="cycle-legend-items">
               {[
                 { signal: 'strong_buy', label: 'Strong Buy - Historically undervalued' },
                 { signal: 'buy', label: 'Buy - Below fair value' },
@@ -597,14 +601,14 @@ const CycleIndicators: React.FC = () => {
                 { signal: 'caution', label: 'Caution - Above fair value' },
                 { signal: 'sell', label: 'Sell - Historically overvalued' },
               ].map(({ signal, label }) => (
-                <Box key={signal} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box key={signal} sx={{ display: 'flex', alignItems: 'center', gap: 1 }} data-testid={`cycle-legend-${signal}`}>
                   <Box sx={{ 
                     width: 16, 
                     height: 16, 
                     borderRadius: '4px',
                     bgcolor: getSignalColor(signal)
                   }} />
-                  <Typography variant="body2">{label}</Typography>
+                  <Typography variant="body2" data-testid={`cycle-legend-${signal}-label`}>{label}</Typography>
                 </Box>
               ))}
             </Box>

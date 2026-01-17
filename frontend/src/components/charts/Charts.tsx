@@ -90,6 +90,7 @@ interface ChartContainerProps {
   error?: string;
   children: React.ReactNode;
   height?: number;
+  testId?: string;
 }
 
 export const ChartContainer: React.FC<ChartContainerProps> = ({
@@ -99,19 +100,32 @@ export const ChartContainer: React.FC<ChartContainerProps> = ({
   error,
   children,
   height = 300,
+  testId,
 }) => {
   return (
-    <Paper sx={{ p: 2, height: '100%' }}>
-      <Typography variant="h6" gutterBottom>
+    <Paper sx={{ p: 2, height: '100%' }} data-testid={testId}>
+      <Typography
+        variant="h6"
+        gutterBottom
+        data-testid={testId ? `${testId}-title` : undefined}
+      >
         {title}
       </Typography>
       {subtitle && (
-        <Typography variant="body2" color="text.secondary" gutterBottom>
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          gutterBottom
+          data-testid={testId ? `${testId}-subtitle` : undefined}
+        >
           {subtitle}
         </Typography>
       )}
       
-      <Box sx={{ height, position: 'relative' }}>
+      <Box
+        sx={{ height, position: 'relative' }}
+        data-testid={testId ? `${testId}-body` : undefined}
+      >
         {loading ? (
           <Box
             display="flex"
@@ -181,7 +195,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   };
 
   return (
-    <ChartContainer title={title} loading={loading}>
+    <ChartContainer title={title} loading={loading} testId="chart-container-price">
       <Line data={data} options={options} />
     </ChartContainer>
   );
@@ -248,7 +262,7 @@ export const HashRateChart: React.FC<HashRateChartProps> = ({
   };
 
   return (
-    <ChartContainer title={title} loading={loading}>
+    <ChartContainer title={title} loading={loading} testId="chart-container-hashrate">
       <Line data={data} options={options} />
     </ChartContainer>
   );
@@ -315,7 +329,7 @@ export const ShieldedPoolChart: React.FC<ShieldedPoolChartProps> = ({
   };
 
   return (
-    <ChartContainer title={title} loading={loading}>
+    <ChartContainer title={title} loading={loading} testId="chart-container-shielded">
       <Line data={data} options={options} />
     </ChartContainer>
   );
@@ -381,7 +395,7 @@ export const PoolDistributionChart: React.FC<PoolDistributionChartProps> = ({
   };
 
   return (
-    <ChartContainer title={title} loading={loading} height={250}>
+    <ChartContainer title={title} loading={loading} height={250} testId="chart-container-pool">
       <Doughnut data={data} options={options} />
     </ChartContainer>
   );

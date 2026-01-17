@@ -21,6 +21,7 @@ interface StatCardProps {
   icon?: React.ReactNode;
   tooltip?: string;
   color?: 'primary' | 'secondary' | 'success' | 'error' | 'warning' | 'info';
+  testId?: string;
 }
 
 const StatCard: React.FC<StatCardProps> = ({
@@ -33,6 +34,7 @@ const StatCard: React.FC<StatCardProps> = ({
   icon,
   tooltip,
   color = 'primary',
+  testId,
 }) => {
   const getTrendIcon = () => {
     if (change === undefined || change === null) return null;
@@ -49,10 +51,15 @@ const StatCard: React.FC<StatCardProps> = ({
   };
 
   const content = (
-    <Card sx={{ height: '100%', minHeight: 140 }}>
+    <Card sx={{ height: '100%', minHeight: 140 }} data-testid={testId}>
       <CardContent>
         <Box display="flex" justifyContent="space-between" alignItems="flex-start">
-          <Typography color="text.secondary" variant="body2" gutterBottom>
+          <Typography
+            color="text.secondary"
+            variant="body2"
+            gutterBottom
+            data-testid={testId ? `${testId}-title` : undefined}
+          >
             {title}
           </Typography>
           {icon && (
@@ -68,12 +75,22 @@ const StatCard: React.FC<StatCardProps> = ({
           </Box>
         ) : (
           <>
-            <Typography variant="h4" component="div" fontWeight="bold" sx={{ my: 1 }}>
+            <Typography
+              variant="h4"
+              component="div"
+              fontWeight="bold"
+              sx={{ my: 1 }}
+              data-testid={testId ? `${testId}-value` : undefined}
+            >
               {value}
             </Typography>
 
             {subtitle && (
-              <Typography variant="body2" color="text.secondary">
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                data-testid={testId ? `${testId}-subtitle` : undefined}
+              >
                 {subtitle}
               </Typography>
             )}
@@ -81,11 +98,19 @@ const StatCard: React.FC<StatCardProps> = ({
             {change !== undefined && change !== null && (
               <Box display="flex" alignItems="center" gap={0.5} mt={1}>
                 {getTrendIcon()}
-                <Typography variant="body2" color={getChangeColor()}>
+                <Typography
+                  variant="body2"
+                  color={getChangeColor()}
+                  data-testid={testId ? `${testId}-change` : undefined}
+                >
                   {change > 0 ? '+' : ''}{change.toFixed(2)}%
                 </Typography>
                 {changeLabel && (
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    data-testid={testId ? `${testId}-change-label` : undefined}
+                  >
                     {changeLabel}
                   </Typography>
                 )}

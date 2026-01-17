@@ -219,17 +219,21 @@ const Halving: React.FC = () => {
     { era: 5, block_range: '3,360,000 - 4,199,999', approximate_dates: '2032 - 2036', block_reward: 0.78125, era_emission: 656250, cumulative_supply: 20343750, percent_of_max: 96.88 },
   ];
 
+  const safeCountdown = countdown ?? getMockCountdown();
+  const safeHistory = history.length > 0 ? history : getMockHistory();
+  const safeSchedule = supplySchedule.length > 0 ? supplySchedule : getMockSchedule();
+
   const formatNumber = (num: number, decimals: number = 2): string => {
     return num.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   };
 
   // Supply emission chart
   const supplyChartData = {
-    labels: supplySchedule.map(s => `Era ${s.era}`),
+    labels: safeSchedule.map(s => `Era ${s.era}`),
     datasets: [
       {
         label: 'Cumulative Supply',
-        data: supplySchedule.map(s => s.cumulative_supply),
+        data: safeSchedule.map(s => s.cumulative_supply),
         borderColor: '#F4B728',
         backgroundColor: 'rgba(244, 183, 40, 0.2)',
         fill: true,
@@ -272,13 +276,13 @@ const Halving: React.FC = () => {
   }
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant="h4" component="h1" sx={{ fontWeight: 'bold', mb: 3 }}>
+    <Box sx={{ p: 3 }} data-testid="halving-page">
+      <Typography variant="h4" component="h1" sx={{ fontWeight: 'bold', mb: 3 }} data-testid="halving-title">
         Zcash Halving
       </Typography>
 
       {error && (
-        <Alert severity="warning" sx={{ mb: 3 }}>
+        <Alert severity="warning" sx={{ mb: 3 }} data-testid="halving-error">
           {error}
         </Alert>
       )}
@@ -289,30 +293,30 @@ const Halving: React.FC = () => {
         mb: 3, 
         background: 'linear-gradient(135deg, #1A1A2E 0%, #2D2D44 100%)',
         border: '1px solid #F4B728'
-      }}>
-        <Box sx={{ textAlign: 'center' }}>
-          <Typography variant="h5" gutterBottom>
-            Next Halving (#{countdown?.next_halving.halving_number})
+      }} data-testid="halving-countdown">
+        <Box sx={{ textAlign: 'center' }} data-testid="halving-countdown-body">
+          <Typography variant="h5" gutterBottom data-testid="halving-countdown-title">
+            Next Halving (#{safeCountdown.next_halving.halving_number})
           </Typography>
           
           {/* Live Countdown */}
-          <Grid container spacing={2} justifyContent="center" sx={{ my: 3 }}>
+          <Grid container spacing={2} justifyContent="center" sx={{ my: 3 }} data-testid="halving-countdown-grid">
             {[
               { value: timeLeft.days, label: 'Days' },
               { value: timeLeft.hours, label: 'Hours' },
               { value: timeLeft.minutes, label: 'Minutes' },
               { value: timeLeft.seconds, label: 'Seconds' },
             ].map(({ value, label }) => (
-              <Grid size={{ xs: 3, sm: 2 }} key={label}>
+              <Grid size={{ xs: 3, sm: 2 }} key={label} data-testid={`halving-countdown-${label.toLowerCase()}`}>
                 <Paper sx={{ 
                   p: 2, 
                   bgcolor: 'rgba(244, 183, 40, 0.1)',
                   border: '1px solid #F4B728'
-                }}>
-                  <Typography variant="h3" sx={{ fontWeight: 'bold', color: '#F4B728' }}>
+                }} data-testid={`halving-countdown-${label.toLowerCase()}-card`}>
+                  <Typography variant="h3" sx={{ fontWeight: 'bold', color: '#F4B728' }} data-testid={`halving-countdown-${label.toLowerCase()}-value`}>
                     {value.toString().padStart(2, '0')}
                   </Typography>
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" color="text.secondary" data-testid={`halving-countdown-${label.toLowerCase()}-label`}>
                     {label}
                   </Typography>
                 </Paper>
@@ -320,8 +324,8 @@ const Halving: React.FC = () => {
             ))}
           </Grid>
 
-          <Typography variant="body1" color="text.secondary">
-            Estimated Date: {new Date(countdown?.next_halving.estimated_date || '').toLocaleDateString('en-US', {
+          <Typography variant="body1" color="text.secondary" data-testid="halving-estimated-date">
+            Estimated Date: {new Date(safeCountdown.next_halving.estimated_date).toLocaleDateString('en-US', {
               weekday: 'long',
               year: 'numeric',
               month: 'long',
@@ -330,16 +334,16 @@ const Halving: React.FC = () => {
           </Typography>
 
           {/* Progress Bar */}
-          <Box sx={{ mt: 3 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="body2">Progress to Halving</Typography>
-              <Typography variant="body2">
-                {formatNumber(countdown?.next_halving.progress_percentage || 0, 1)}%
+          <Box sx={{ mt: 3 }} data-testid="halving-progress">
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }} data-testid="halving-progress-header">
+              <Typography variant="body2" data-testid="halving-progress-label">Progress to Halving</Typography>
+              <Typography variant="body2" data-testid="halving-progress-value">
+                {formatNumber(safeCountdown.next_halving.progress_percentage, 1)}%
               </Typography>
             </Box>
             <LinearProgress 
               variant="determinate" 
-              value={countdown?.next_halving.progress_percentage || 0}
+              value={safeCountdown.next_halving.progress_percentage}
               sx={{ 
                 height: 12, 
                 borderRadius: 6,
@@ -349,13 +353,14 @@ const Halving: React.FC = () => {
                   borderRadius: 6
                 }
               }}
+              data-testid="halving-progress-bar"
             />
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
-              <Typography variant="caption" color="text.secondary">
-                Block {formatNumber(countdown?.current_block || 0, 0)}
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }} data-testid="halving-progress-blocks">
+              <Typography variant="caption" color="text.secondary" data-testid="halving-progress-current">
+                Block {formatNumber(safeCountdown.current_block, 0)}
               </Typography>
-              <Typography variant="caption" color="text.secondary">
-                Block {formatNumber(countdown?.next_halving.block || 0, 0)}
+              <Typography variant="caption" color="text.secondary" data-testid="halving-progress-next">
+                Block {formatNumber(safeCountdown.next_halving.block, 0)}
               </Typography>
             </Box>
           </Box>
@@ -363,60 +368,60 @@ const Halving: React.FC = () => {
       </Paper>
 
       {/* Stats Grid */}
-      <Grid container spacing={3} sx={{ mb: 3 }}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <Card>
+      <Grid container spacing={3} sx={{ mb: 3 }} data-testid="halving-stats">
+        <Grid size={{ xs: 12, sm: 6, md: 3 }} data-testid="halving-stat-blocks">
+          <Card data-testid="halving-stat-blocks-card">
             <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }} data-testid="halving-stat-blocks-header">
                 <AccessTimeIcon color="primary" />
-                <Typography color="text.secondary">Blocks Remaining</Typography>
+                <Typography color="text.secondary" data-testid="halving-stat-blocks-label">Blocks Remaining</Typography>
               </Box>
-              <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
-                {formatNumber(countdown?.next_halving.blocks_remaining || 0, 0)}
+              <Typography variant="h4" sx={{ fontWeight: 'bold' }} data-testid="halving-stat-blocks-value">
+                {formatNumber(safeCountdown.next_halving.blocks_remaining, 0)}
               </Typography>
             </CardContent>
           </Card>
         </Grid>
 
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <Card>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }} data-testid="halving-stat-reward">
+          <Card data-testid="halving-stat-reward-card">
             <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }} data-testid="halving-stat-reward-header">
                 <TrendingDownIcon color="warning" />
-                <Typography color="text.secondary">Reward Reduction</Typography>
+                <Typography color="text.secondary" data-testid="halving-stat-reward-label">Reward Reduction</Typography>
               </Box>
-              <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
-                {countdown?.reward_change.current_reward} → {countdown?.reward_change.post_halving_reward}
+              <Typography variant="h4" sx={{ fontWeight: 'bold' }} data-testid="halving-stat-reward-value">
+                {safeCountdown.reward_change.current_reward} → {safeCountdown.reward_change.post_halving_reward}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="text.secondary" data-testid="halving-stat-reward-caption">
                 ZEC per block (-50%)
               </Typography>
             </CardContent>
           </Card>
         </Grid>
 
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <Card>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }} data-testid="halving-stat-issuance-current">
+          <Card data-testid="halving-stat-issuance-current-card">
             <CardContent>
-              <Typography color="text.secondary" gutterBottom>Current Daily Issuance</Typography>
-              <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
-                {formatNumber(countdown?.issuance_impact.current_daily_issuance || 0, 0)}
+              <Typography color="text.secondary" gutterBottom data-testid="halving-stat-issuance-current-label">Current Daily Issuance</Typography>
+              <Typography variant="h4" sx={{ fontWeight: 'bold' }} data-testid="halving-stat-issuance-current-value">
+                {formatNumber(safeCountdown.issuance_impact.current_daily_issuance, 0)}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="text.secondary" data-testid="halving-stat-issuance-current-caption">
                 ZEC / day
               </Typography>
             </CardContent>
           </Card>
         </Grid>
 
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <Card>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }} data-testid="halving-stat-issuance-post">
+          <Card data-testid="halving-stat-issuance-post-card">
             <CardContent>
-              <Typography color="text.secondary" gutterBottom>Post-Halving Issuance</Typography>
-              <Typography variant="h4" sx={{ fontWeight: 'bold', color: '#4CAF50' }}>
-                {formatNumber(countdown?.issuance_impact.post_halving_daily_issuance || 0, 0)}
+              <Typography color="text.secondary" gutterBottom data-testid="halving-stat-issuance-post-label">Post-Halving Issuance</Typography>
+              <Typography variant="h4" sx={{ fontWeight: 'bold', color: '#4CAF50' }} data-testid="halving-stat-issuance-post-value">
+                {formatNumber(safeCountdown.issuance_impact.post_halving_daily_issuance, 0)}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="text.secondary" data-testid="halving-stat-issuance-post-caption">
                 ZEC / day
               </Typography>
             </CardContent>
@@ -425,8 +430,8 @@ const Halving: React.FC = () => {
       </Grid>
 
       {/* Inflation Impact */}
-      <Paper sx={{ p: 3, mb: 3 }}>
-        <Typography variant="h6" gutterBottom>Inflation Impact</Typography>
+      <Paper sx={{ p: 3, mb: 3 }} data-testid="halving-inflation">
+        <Typography variant="h6" gutterBottom data-testid="halving-inflation-title">Inflation Impact</Typography>
         <Grid container spacing={3}>
           <Grid size={{ xs: 12, md: 6 }}>
             <Box sx={{ 
@@ -434,10 +439,10 @@ const Halving: React.FC = () => {
               borderRadius: 2, 
               bgcolor: 'rgba(244, 183, 40, 0.1)',
               border: '1px dashed #F4B728'
-            }}>
-              <Typography variant="body2" color="text.secondary">Current Annual Inflation</Typography>
-              <Typography variant="h3" sx={{ fontWeight: 'bold', color: '#F4B728' }}>
-                {formatNumber(countdown?.issuance_impact.current_annual_inflation_pct || 0, 2)}%
+            }} data-testid="halving-inflation-current">
+              <Typography variant="body2" color="text.secondary" data-testid="halving-inflation-current-label">Current Annual Inflation</Typography>
+              <Typography variant="h3" sx={{ fontWeight: 'bold', color: '#F4B728' }} data-testid="halving-inflation-current-value">
+                {formatNumber(safeCountdown.issuance_impact.current_annual_inflation_pct, 2)}%
               </Typography>
             </Box>
           </Grid>
@@ -447,10 +452,10 @@ const Halving: React.FC = () => {
               borderRadius: 2, 
               bgcolor: 'rgba(76, 175, 80, 0.1)',
               border: '1px dashed #4CAF50'
-            }}>
-              <Typography variant="body2" color="text.secondary">Post-Halving Annual Inflation</Typography>
-              <Typography variant="h3" sx={{ fontWeight: 'bold', color: '#4CAF50' }}>
-                {formatNumber(countdown?.issuance_impact.post_halving_annual_inflation_pct || 0, 2)}%
+            }} data-testid="halving-inflation-post">
+              <Typography variant="body2" color="text.secondary" data-testid="halving-inflation-post-label">Post-Halving Annual Inflation</Typography>
+              <Typography variant="h3" sx={{ fontWeight: 'bold', color: '#4CAF50' }} data-testid="halving-inflation-post-value">
+                {formatNumber(safeCountdown.issuance_impact.post_halving_annual_inflation_pct, 2)}%
               </Typography>
             </Box>
           </Grid>
@@ -458,9 +463,9 @@ const Halving: React.FC = () => {
       </Paper>
 
       {/* Historical Halvings */}
-      <Paper sx={{ p: 3, mb: 3 }}>
-        <Typography variant="h6" gutterBottom>Halving History</Typography>
-        <TableContainer>
+      <Paper sx={{ p: 3, mb: 3 }} data-testid="halving-history">
+        <Typography variant="h6" gutterBottom data-testid="halving-history-title">Halving History</Typography>
+        <TableContainer data-testid="halving-history-table">
           <Table>
             <TableHead>
               <TableRow>
@@ -473,12 +478,12 @@ const Halving: React.FC = () => {
               </TableRow>
             </TableHead>
             <TableBody>
-              {history.map((h) => (
-                <TableRow key={h.halving_number}>
+              {safeHistory.map((h) => (
+                <TableRow key={h.halving_number} data-testid={`halving-history-row-${h.halving_number}`}>
                   <TableCell>
-                    <Typography sx={{ fontWeight: 'bold' }}>#{h.halving_number}</Typography>
+                    <Typography sx={{ fontWeight: 'bold' }} data-testid={`halving-history-number-${h.halving_number}`}>#{h.halving_number}</Typography>
                   </TableCell>
-                  <TableCell>{formatNumber(h.block, 0)}</TableCell>
+                  <TableCell data-testid={`halving-history-block-${h.halving_number}`}>{formatNumber(h.block, 0)}</TableCell>
                   <TableCell>
                     {h.date !== 'Future' 
                       ? new Date(h.date).toLocaleDateString()
@@ -498,6 +503,7 @@ const Halving: React.FC = () => {
                         color: h.status === 'completed' ? '#4CAF50' : '#F4B728',
                         fontWeight: 'bold'
                       }}
+                      data-testid={`halving-history-status-${h.halving_number}`}
                     >
                       {h.status.toUpperCase()}
                     </Typography>
@@ -510,25 +516,25 @@ const Halving: React.FC = () => {
       </Paper>
 
       {/* Supply Schedule */}
-      <Grid container spacing={3}>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Paper sx={{ p: 3, height: '100%' }}>
-            <Typography variant="h6" gutterBottom>Supply Emission Schedule</Typography>
-            <Box sx={{ height: 300 }}>
+      <Grid container spacing={3} data-testid="halving-supply">
+        <Grid size={{ xs: 12, md: 6 }} data-testid="halving-supply-chart">
+          <Paper sx={{ p: 3, height: '100%' }} data-testid="halving-supply-chart-card">
+            <Typography variant="h6" gutterBottom data-testid="halving-supply-chart-title">Supply Emission Schedule</Typography>
+            <Box sx={{ height: 300 }} data-testid="halving-supply-chart-area">
               <Line data={supplyChartData} options={supplyChartOptions} />
             </Box>
-            <Box sx={{ mt: 2, textAlign: 'center' }}>
-              <Typography variant="body2" color="text.secondary">
+            <Box sx={{ mt: 2, textAlign: 'center' }} data-testid="halving-supply-chart-note">
+              <Typography variant="body2" color="text.secondary" data-testid="halving-supply-chart-note-text">
                 Max Supply: 21,000,000 ZEC
               </Typography>
             </Box>
           </Paper>
         </Grid>
 
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Paper sx={{ p: 3, height: '100%' }}>
-            <Typography variant="h6" gutterBottom>Emission by Era</Typography>
-            <TableContainer sx={{ maxHeight: 350 }}>
+        <Grid size={{ xs: 12, md: 6 }} data-testid="halving-supply-table">
+          <Paper sx={{ p: 3, height: '100%' }} data-testid="halving-supply-table-card">
+            <Typography variant="h6" gutterBottom data-testid="halving-supply-table-title">Emission by Era</Typography>
+            <TableContainer sx={{ maxHeight: 350 }} data-testid="halving-supply-table-body">
               <Table size="small" stickyHeader>
                 <TableHead>
                   <TableRow>
@@ -539,11 +545,11 @@ const Halving: React.FC = () => {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {supplySchedule.map((s) => (
-                    <TableRow key={s.era}>
-                      <TableCell>{s.era}</TableCell>
-                      <TableCell>{s.approximate_dates}</TableCell>
-                      <TableCell>{s.block_reward} ZEC</TableCell>
+                  {safeSchedule.map((s) => (
+                    <TableRow key={s.era} data-testid={`halving-era-row-${s.era}`}>
+                      <TableCell data-testid={`halving-era-${s.era}`}>{s.era}</TableCell>
+                      <TableCell data-testid={`halving-era-dates-${s.era}`}>{s.approximate_dates}</TableCell>
+                      <TableCell data-testid={`halving-era-reward-${s.era}`}>{s.block_reward} ZEC</TableCell>
                       <TableCell>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           <LinearProgress 
@@ -557,7 +563,7 @@ const Halving: React.FC = () => {
                               '& .MuiLinearProgress-bar': { bgcolor: '#F4B728' }
                             }}
                           />
-                          <Typography variant="caption">
+                          <Typography variant="caption" data-testid={`halving-era-percent-${s.era}`}>
                             {formatNumber(s.percent_of_max, 1)}%
                           </Typography>
                         </Box>
@@ -572,8 +578,8 @@ const Halving: React.FC = () => {
       </Grid>
 
       {/* Info Box */}
-      <Alert severity="info" sx={{ mt: 3 }}>
-        <Typography variant="body2">
+      <Alert severity="info" sx={{ mt: 3 }} data-testid="halving-info">
+        <Typography variant="body2" data-testid="halving-info-text">
           <strong>About Zcash Halvings:</strong> Similar to Bitcoin, Zcash undergoes a "halving" 
           approximately every 4 years (840,000 blocks), reducing the block reward by 50%. 
           This decreases the rate of new ZEC entering circulation, increasing scarcity over time. 

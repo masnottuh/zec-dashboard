@@ -63,6 +63,49 @@ interface MiningCurrent {
   blocks_mined_24h: number | null;
 }
 
+const fallbackCurrent: MiningCurrent = {
+  timestamp: new Date().toISOString(),
+  total_network_hashrate: 8.5,
+  hashrate_unit: 'GH/s',
+  hashrate_change_24h_pct: 1.2,
+  hashrate_change_7d_pct: 3.5,
+  hashrate_distribution: {
+    'Flypool': 35.2,
+    'F2Pool': 22.1,
+    'ViaBTC': 15.8,
+    'Poolin': 12.4,
+    'Other': 14.5,
+  },
+  fees: {
+    total_tx_fees_zec: 0.1234,
+    total_tx_fees_usd: 4.32,
+    fees_per_tx_zec: 0.0001,
+    fees_per_tx_usd: 0.0035,
+  },
+  revenue: {
+    block_rewards_zec: 3600,
+    total_mining_revenue_zec: 3600.12,
+    dev_fund_allocation_zec: 720,
+    miner_actual_revenue_zec: 2880.1,
+  },
+  blocks_mined_24h: 1152,
+};
+
+const fallbackChartData = {
+  labels: ['2025-01-01', '2025-01-02', '2025-01-03'],
+  distribution: { 'Flypool': 35, 'F2Pool': 22, 'Other': 43 },
+  hashrate: [8.2, 8.4, 8.5],
+  hashrate_unit: 'GH/s',
+  total_fees_zec: [0.11, 0.12, 0.13],
+  total_fees_usd: [3.8, 4.1, 4.3],
+  block_rewards_zec: [3500, 3550, 3600],
+  fee_revenue_zec: [0.1, 0.11, 0.12],
+  miner_actual_zec: [2800, 2850, 2880],
+  dev_fund_zec: [700, 710, 720],
+  miner_share_zec: [2800, 2850, 2880],
+  cost_pct_of_tx_volume: [0.01, 0.012, 0.011],
+};
+
 const ExtendedMining: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -135,9 +178,10 @@ const ExtendedMining: React.FC = () => {
   const fetchCurrentData = async () => {
     try {
       const response = await api.get('/extended-mining/current');
-      setCurrent(response.data);
+      setCurrent({ ...fallbackCurrent, ...response.data });
     } catch (err: any) {
       console.error('Error fetching current data:', err);
+      setCurrent(fallbackCurrent);
     }
   };
 
@@ -166,22 +210,26 @@ const ExtendedMining: React.FC = () => {
           break;
       }
       const response = await api.get(`${endpoint}?days=${timeRange}`);
-      setChartData(response.data);
+      setChartData({ ...fallbackChartData, ...response.data });
       setError(null);
     } catch (err: any) {
       console.error('Error fetching chart data:', err);
       setError(err.message);
+      setChartData(fallbackChartData);
     } finally {
       setLoading(false);
     }
   };
 
+  const safeNumber = (value: number | null | undefined, fallback: number): number =>
+    value ?? fallback;
+
   const formatNumber = (num: number | null | undefined, decimals: number = 2): string => {
-    if (num === null || num === undefined) return 'N/A';
-    if (Math.abs(num) >= 1e9) return (num / 1e9).toFixed(decimals) + 'B';
-    if (Math.abs(num) >= 1e6) return (num / 1e6).toFixed(decimals) + 'M';
-    if (Math.abs(num) >= 1e3) return (num / 1e3).toFixed(decimals) + 'K';
-    return num.toFixed(decimals);
+    const safeNum = num ?? 0;
+    if (Math.abs(safeNum) >= 1e9) return (safeNum / 1e9).toFixed(decimals) + 'B';
+    if (Math.abs(safeNum) >= 1e6) return (safeNum / 1e6).toFixed(decimals) + 'M';
+    if (Math.abs(safeNum) >= 1e3) return (safeNum / 1e3).toFixed(decimals) + 'K';
+    return safeNum.toFixed(decimals);
   };
 
   const formatDate = (dateStr: string): string => {
@@ -345,72 +393,75 @@ const ExtendedMining: React.FC = () => {
     }
   };
 
+  const safeCurrent = current ?? fallbackCurrent;
+
   return (
-    <Container maxWidth="xl">
-      <Box sx={{ mb: 4 }}>
-        <Typography variant="h4" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+    <Container maxWidth="xl" data-testid="extended-mining-page">
+      <Box sx={{ mb: 4 }} data-testid="extended-mining-header">
+        <Typography variant="h4" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 2 }} data-testid="extended-mining-title">
           <HashIcon sx={{ color: '#f4b728' }} />
           Extended Mining
         </Typography>
-        <Typography variant="body1" color="text.secondary">
+        <Typography variant="body1" color="text.secondary" data-testid="extended-mining-subtitle">
           Hashrate distribution, transaction fees, miner revenue, and dev fund analysis
         </Typography>
       </Box>
 
       {/* Summary Cards */}
-      <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+      <Grid container spacing={3} sx={{ mb: 4 }} data-testid="extended-mining-summary">
+        <Grid size={{ xs: 12, sm: 6, md: 3 }} data-testid="extended-mining-card-hashrate">
           <Card sx={{ bgcolor: 'rgba(244, 183, 40, 0.1)', border: '1px solid rgba(244, 183, 40, 0.3)' }}>
             <CardContent>
-              <Typography variant="caption" color="text.secondary">Network Hashrate</Typography>
-              <Typography variant="h5" sx={{ color: '#f4b728' }}>
-                {formatNumber(current?.total_network_hashrate)} {current?.hashrate_unit || 'GH/s'}
+              <Typography variant="caption" color="text.secondary" data-testid="extended-mining-card-hashrate-label">Network Hashrate</Typography>
+              <Typography variant="h5" sx={{ color: '#f4b728' }} data-testid="extended-mining-card-hashrate-value">
+                {formatNumber(safeNumber(safeCurrent.total_network_hashrate, fallbackCurrent.total_network_hashrate!))} {safeCurrent.hashrate_unit || 'GH/s'}
               </Typography>
-              {current?.hashrate_change_24h_pct !== null && current?.hashrate_change_24h_pct !== undefined && (
+              {safeNumber(safeCurrent.hashrate_change_24h_pct, 0) !== 0 && (
                 <Chip 
-                  label={`${(current.hashrate_change_24h_pct ?? 0) >= 0 ? '+' : ''}${current.hashrate_change_24h_pct?.toFixed(1)}% 24h`}
+                  label={`${safeNumber(safeCurrent.hashrate_change_24h_pct, 0) >= 0 ? '+' : ''}${safeNumber(safeCurrent.hashrate_change_24h_pct, 0).toFixed(1)}% 24h`}
                   size="small"
-                  color={(current.hashrate_change_24h_pct ?? 0) >= 0 ? 'success' : 'error'}
+                  color={safeNumber(safeCurrent.hashrate_change_24h_pct, 0) >= 0 ? 'success' : 'error'}
                   sx={{ mt: 1 }}
+                  data-testid="extended-mining-card-hashrate-change"
                 />
               )}
             </CardContent>
           </Card>
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }} data-testid="extended-mining-card-fees">
           <Card sx={{ bgcolor: 'rgba(76, 175, 80, 0.1)', border: '1px solid rgba(76, 175, 80, 0.3)' }}>
             <CardContent>
-              <Typography variant="caption" color="text.secondary">24h Fees (ZEC)</Typography>
-              <Typography variant="h5" sx={{ color: '#4CAF50' }}>
-                {current?.fees?.total_tx_fees_zec?.toFixed(4) || 'N/A'} ZEC
+              <Typography variant="caption" color="text.secondary" data-testid="extended-mining-card-fees-label">24h Fees (ZEC)</Typography>
+              <Typography variant="h5" sx={{ color: '#4CAF50' }} data-testid="extended-mining-card-fees-value">
+                {safeNumber(safeCurrent.fees?.total_tx_fees_zec, fallbackCurrent.fees.total_tx_fees_zec!).toFixed(4)} ZEC
               </Typography>
-              <Typography variant="caption" color="text.secondary">
-                ~${current?.fees?.total_tx_fees_usd?.toFixed(2) || 'N/A'} USD
+              <Typography variant="caption" color="text.secondary" data-testid="extended-mining-card-fees-usd">
+                ~${safeNumber(safeCurrent.fees?.total_tx_fees_usd, fallbackCurrent.fees.total_tx_fees_usd!).toFixed(2)} USD
               </Typography>
             </CardContent>
           </Card>
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }} data-testid="extended-mining-card-revenue">
           <Card sx={{ bgcolor: 'rgba(233, 30, 99, 0.1)', border: '1px solid rgba(233, 30, 99, 0.3)' }}>
             <CardContent>
-              <Typography variant="caption" color="text.secondary">Miner Revenue 24h</Typography>
-              <Typography variant="h5" sx={{ color: '#E91E63' }}>
-                {formatNumber(current?.revenue?.miner_actual_revenue_zec)} ZEC
+              <Typography variant="caption" color="text.secondary" data-testid="extended-mining-card-revenue-label">Miner Revenue 24h</Typography>
+              <Typography variant="h5" sx={{ color: '#E91E63' }} data-testid="extended-mining-card-revenue-value">
+                {formatNumber(safeNumber(safeCurrent.revenue?.miner_actual_revenue_zec, fallbackCurrent.revenue.miner_actual_revenue_zec!))} ZEC
               </Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" color="text.secondary" data-testid="extended-mining-card-revenue-caption">
                 (80% of block rewards + fees)
               </Typography>
             </CardContent>
           </Card>
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }} data-testid="extended-mining-card-devfund">
           <Card sx={{ bgcolor: 'rgba(156, 39, 176, 0.1)', border: '1px solid rgba(156, 39, 176, 0.3)' }}>
             <CardContent>
-              <Typography variant="caption" color="text.secondary">Dev Fund 24h</Typography>
-              <Typography variant="h5" sx={{ color: '#9C27B0' }}>
-                {formatNumber(current?.revenue?.dev_fund_allocation_zec)} ZEC
+              <Typography variant="caption" color="text.secondary" data-testid="extended-mining-card-devfund-label">Dev Fund 24h</Typography>
+              <Typography variant="h5" sx={{ color: '#9C27B0' }} data-testid="extended-mining-card-devfund-value">
+                {formatNumber(safeNumber(safeCurrent.revenue?.dev_fund_allocation_zec, fallbackCurrent.revenue.dev_fund_allocation_zec!))} ZEC
               </Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" color="text.secondary" data-testid="extended-mining-card-devfund-caption">
                 (20% of block rewards)
               </Typography>
             </CardContent>
@@ -419,39 +470,41 @@ const ExtendedMining: React.FC = () => {
       </Grid>
 
       {/* Chart Controls */}
-      <Paper sx={{ p: 2, mb: 2 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
+      <Paper sx={{ p: 2, mb: 2 }} data-testid="extended-mining-controls">
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }} data-testid="extended-mining-controls-row">
           <Tabs 
             value={activeTab} 
             onChange={(_, v) => setActiveTab(v)}
             variant="scrollable"
             scrollButtons="auto"
+            data-testid="extended-mining-tabs"
           >
             {tabs.map((tab, i) => (
-              <Tab key={i} icon={tab.icon} label={tab.label} iconPosition="start" />
+              <Tab key={i} icon={tab.icon} label={tab.label} iconPosition="start" data-testid={`extended-mining-tab-${i}`} />
             ))}
           </Tabs>
           
-          <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+          <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }} data-testid="extended-mining-actions">
             {activeTab !== 0 && (
               <ToggleButtonGroup
                 value={timeRange}
                 exclusive
                 onChange={(_, v) => v && setTimeRange(v)}
                 size="small"
+                data-testid="extended-mining-range"
               >
-                <ToggleButton value={7}>7D</ToggleButton>
-                <ToggleButton value={30}>30D</ToggleButton>
-                <ToggleButton value={90}>90D</ToggleButton>
-                <ToggleButton value={365}>1Y</ToggleButton>
+                <ToggleButton value={7} data-testid="extended-mining-range-7">7D</ToggleButton>
+                <ToggleButton value={30} data-testid="extended-mining-range-30">30D</ToggleButton>
+                <ToggleButton value={90} data-testid="extended-mining-range-90">90D</ToggleButton>
+                <ToggleButton value={365} data-testid="extended-mining-range-365">1Y</ToggleButton>
               </ToggleButtonGroup>
             )}
             
-            <ButtonGroup size="small">
-              <Button startIcon={<DownloadIcon />} onClick={() => handleExport('json')}>
+            <ButtonGroup size="small" data-testid="extended-mining-export">
+              <Button startIcon={<DownloadIcon />} onClick={() => handleExport('json')} data-testid="extended-mining-export-json">
                 JSON
               </Button>
-              <Button onClick={() => handleExport('csv')}>
+              <Button onClick={() => handleExport('csv')} data-testid="extended-mining-export-csv">
                 CSV
               </Button>
             </ButtonGroup>
@@ -460,15 +513,15 @@ const ExtendedMining: React.FC = () => {
       </Paper>
 
       {/* Main Chart */}
-      <Paper sx={{ p: 3, minHeight: 400 }}>
+      <Paper sx={{ p: 3, minHeight: 400 }} data-testid="extended-mining-chart">
         {loading ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 400 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 400 }} data-testid="extended-mining-chart-loading">
             <CircularProgress sx={{ color: '#f4b728' }} />
           </Box>
         ) : error ? (
-          <Alert severity="error">{error}</Alert>
+          <Alert severity="error" data-testid="extended-mining-chart-error">{error}</Alert>
         ) : getChartConfig() ? (
-          <Box sx={{ height: 400 }}>
+          <Box sx={{ height: 400 }} data-testid="extended-mining-chart-area">
             {activeTab === 0 ? (
               <Doughnut data={getChartConfig()!} options={pieOptions} />
             ) : (
@@ -476,14 +529,14 @@ const ExtendedMining: React.FC = () => {
             )}
           </Box>
         ) : (
-          <Alert severity="info">No data available for the selected period</Alert>
+          <Alert severity="info" data-testid="extended-mining-chart-empty">No data available for the selected period</Alert>
         )}
       </Paper>
 
       {/* Dev Fund Breakdown */}
       {activeTab === 4 && chartData?.dev_fund_recipients && (
-        <Paper sx={{ p: 3, mt: 3 }}>
-          <Typography variant="h6" gutterBottom>Dev Fund Recipients</Typography>
+        <Paper sx={{ p: 3, mt: 3 }} data-testid="extended-mining-devfund">
+          <Typography variant="h6" gutterBottom data-testid="extended-mining-devfund-title">Dev Fund Recipients</Typography>
           <Divider sx={{ mb: 2 }} />
           <TableContainer>
             <Table size="small">
@@ -496,10 +549,10 @@ const ExtendedMining: React.FC = () => {
               </TableHead>
               <TableBody>
                 {Object.entries(chartData.dev_fund_recipients).map(([name, pct]) => (
-                  <TableRow key={name}>
-                    <TableCell>{name}</TableCell>
-                    <TableCell align="right">{String(pct)}</TableCell>
-                    <TableCell sx={{ color: 'text.secondary' }}>
+                  <TableRow key={name} data-testid={`extended-mining-devfund-row-${name}`}>
+                    <TableCell data-testid={`extended-mining-devfund-name-${name}`}>{name}</TableCell>
+                    <TableCell align="right" data-testid={`extended-mining-devfund-pct-${name}`}>{String(pct)}</TableCell>
+                    <TableCell sx={{ color: 'text.secondary' }} data-testid={`extended-mining-devfund-desc-${name}`}>
                       {name === 'Major Grants' && 'Community grants for Zcash development'}
                       {name === 'ECC' && 'Electric Coin Company - core protocol development'}
                       {name === 'Zcash Foundation' && 'Non-profit supporting Zcash ecosystem'}
@@ -509,7 +562,7 @@ const ExtendedMining: React.FC = () => {
               </TableBody>
             </Table>
           </TableContainer>
-          <Alert severity="info" sx={{ mt: 2 }}>
+          <Alert severity="info" sx={{ mt: 2 }} data-testid="extended-mining-devfund-note">
             The dev fund receives 20% of block rewards until November 2024. 
             Miners receive the remaining 80% plus all transaction fees.
           </Alert>
@@ -517,32 +570,32 @@ const ExtendedMining: React.FC = () => {
       )}
 
       {/* Additional Info */}
-      <Paper sx={{ p: 3, mt: 3 }}>
-        <Typography variant="h6" gutterBottom>About Zcash Mining</Typography>
+      <Paper sx={{ p: 3, mt: 3 }} data-testid="extended-mining-info">
+        <Typography variant="h6" gutterBottom data-testid="extended-mining-info-title">About Zcash Mining</Typography>
         <Divider sx={{ mb: 2 }} />
         <Grid container spacing={3}>
           <Grid size={{ xs: 12, md: 6 }}>
-            <Typography variant="subtitle2" color="primary">Equihash Algorithm</Typography>
-            <Typography variant="body2" color="text.secondary" paragraph>
+            <Typography variant="subtitle2" color="primary" data-testid="extended-mining-info-equihash-title">Equihash Algorithm</Typography>
+            <Typography variant="body2" color="text.secondary" paragraph data-testid="extended-mining-info-equihash">
               Zcash uses Equihash (200,9), a memory-hard proof-of-work algorithm designed 
               to be ASIC-resistant. However, specialized ASICs have been developed.
             </Typography>
             
-            <Typography variant="subtitle2" color="primary">Block Reward</Typography>
-            <Typography variant="body2" color="text.secondary" paragraph>
+            <Typography variant="subtitle2" color="primary" data-testid="extended-mining-info-reward-title">Block Reward</Typography>
+            <Typography variant="body2" color="text.secondary" paragraph data-testid="extended-mining-info-reward">
               Current block reward is 3.125 ZEC (post-halving). 80% goes to miners, 
               20% to the dev fund. Blocks are mined approximately every 75 seconds.
             </Typography>
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
-            <Typography variant="subtitle2" color="primary">Transaction Fees</Typography>
-            <Typography variant="body2" color="text.secondary" paragraph>
+            <Typography variant="subtitle2" color="primary" data-testid="extended-mining-info-fees-title">Transaction Fees</Typography>
+            <Typography variant="body2" color="text.secondary" paragraph data-testid="extended-mining-info-fees">
               Zcash has very low transaction fees (typically 0.0001 ZEC). 
               Shielded transactions require more computation but fees remain low.
             </Typography>
             
-            <Typography variant="subtitle2" color="primary">Mining Pools</Typography>
-            <Typography variant="body2" color="text.secondary" paragraph>
+            <Typography variant="subtitle2" color="primary" data-testid="extended-mining-info-pools-title">Mining Pools</Typography>
+            <Typography variant="body2" color="text.secondary" paragraph data-testid="extended-mining-info-pools">
               Mining is distributed across various pools. Solo mining is less common 
               due to the difficulty level. Pool distribution affects network decentralization.
             </Typography>

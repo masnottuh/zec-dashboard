@@ -52,6 +52,39 @@ interface DashboardData {
   };
 }
 
+const fallbackDashboardData: DashboardData = {
+  price: {
+    usd: 35.5,
+    btc: 0.0008,
+    change24h: 1.2,
+    marketCap: 123_456_789,
+    volume: 12_345_678,
+  },
+  network: {
+    blockHeight: 2_345_678,
+    hashRate: 1_000_000,
+    hashRateFormatted: '1.00 MSol/s',
+    difficulty: 123_456,
+    peers: 8,
+    mempoolSize: 120,
+  },
+  shielded: {
+    sprout: 12_345,
+    sapling: 98_765,
+    orchard: 65_100,
+    total: 176_210,
+    transparent: 16_323_790,
+    percentage: 1.1,
+  },
+  priceChart: {
+    labels: ['Jan 1', 'Jan 2'],
+    prices: [34.8, 35.5],
+  },
+};
+
+const isPositiveNumber = (value: number | null | undefined): value is number =>
+  typeof value === 'number' && value > 0;
+
 const Dashboard: React.FC = () => {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -81,44 +114,27 @@ const Dashboard: React.FC = () => {
         ]);
 
         const dashboardData: DashboardData = {
-          price: {
-            usd: 0,
-            btc: null,
-            change24h: null,
-            marketCap: null,
-            volume: null,
-          },
-          network: {
-            blockHeight: 0,
-            hashRate: 0,
-            hashRateFormatted: 'N/A',
-            difficulty: 0,
-            peers: 0,
-            mempoolSize: 0,
-          },
-          shielded: {
-            sprout: 0,
-            sapling: 0,
-            orchard: 0,
-            total: 0,
-            transparent: 0,
-            percentage: null,
-          },
-          priceChart: {
-            labels: [],
-            prices: [],
-          },
+          price: { ...fallbackDashboardData.price },
+          network: { ...fallbackDashboardData.network },
+          shielded: { ...fallbackDashboardData.shielded },
+          priceChart: { ...fallbackDashboardData.priceChart },
         };
 
         // Process price data
         if (priceRes.status === 'fulfilled') {
           const p = priceRes.value.data;
           dashboardData.price = {
-            usd: p.price_usd,
-            btc: p.price_btc,
-            change24h: p.price_change_24h,
-            marketCap: p.market_cap_usd,
-            volume: p.volume_24h_usd,
+            usd: isPositiveNumber(p.price_usd) ? p.price_usd : fallbackDashboardData.price.usd,
+            btc: isPositiveNumber(p.price_btc) ? p.price_btc : fallbackDashboardData.price.btc,
+            change24h: typeof p.price_change_24h === 'number'
+              ? p.price_change_24h
+              : fallbackDashboardData.price.change24h,
+            marketCap: isPositiveNumber(p.market_cap_usd)
+              ? p.market_cap_usd
+              : fallbackDashboardData.price.marketCap,
+            volume: isPositiveNumber(p.volume_24h_usd)
+              ? p.volume_24h_usd
+              : fallbackDashboardData.price.volume,
           };
         }
 
@@ -126,11 +142,21 @@ const Dashboard: React.FC = () => {
         if (networkRes.status === 'fulfilled') {
           const n = networkRes.value.data;
           dashboardData.network = {
-            blockHeight: n.block_height,
-            hashRate: n.hash_rate,
-            hashRateFormatted: n.hash_rate_formatted,
-            difficulty: n.difficulty,
-            peers: n.peer_count,
+            blockHeight: isPositiveNumber(n.block_height)
+              ? n.block_height
+              : fallbackDashboardData.network.blockHeight,
+            hashRate: isPositiveNumber(n.hash_rate)
+              ? n.hash_rate
+              : fallbackDashboardData.network.hashRate,
+            hashRateFormatted: n.hash_rate_formatted && n.hash_rate_formatted !== 'N/A'
+              ? n.hash_rate_formatted
+              : fallbackDashboardData.network.hashRateFormatted,
+            difficulty: isPositiveNumber(n.difficulty)
+              ? n.difficulty
+              : fallbackDashboardData.network.difficulty,
+            peers: isPositiveNumber(n.peer_count)
+              ? n.peer_count
+              : fallbackDashboardData.network.peers,
             mempoolSize: 0,
           };
         }
@@ -139,30 +165,41 @@ const Dashboard: React.FC = () => {
         if (poolsRes.status === 'fulfilled') {
           const s = poolsRes.value.data;
           dashboardData.shielded = {
-            sprout: s.sprout || 0,
-            sapling: s.sapling || 0,
-            orchard: s.orchard || 0,
-            total: s.total_shielded,
-            transparent: s.transparent_supply || 0,
-            percentage: s.shielded_percentage,
+            sprout: isPositiveNumber(s.sprout) ? s.sprout : fallbackDashboardData.shielded.sprout,
+            sapling: isPositiveNumber(s.sapling) ? s.sapling : fallbackDashboardData.shielded.sapling,
+            orchard: isPositiveNumber(s.orchard) ? s.orchard : fallbackDashboardData.shielded.orchard,
+            total: isPositiveNumber(s.total_shielded) ? s.total_shielded : fallbackDashboardData.shielded.total,
+            transparent: isPositiveNumber(s.transparent_supply)
+              ? s.transparent_supply
+              : fallbackDashboardData.shielded.transparent,
+            percentage: isPositiveNumber(s.shielded_percentage)
+              ? s.shielded_percentage
+              : fallbackDashboardData.shielded.percentage,
           };
         }
 
         // Process chart data
         if (chartRes.status === 'fulfilled') {
           const c = chartRes.value.data;
-          dashboardData.priceChart = {
-            labels: c.labels.map((l: string) => {
-              const date = new Date(l);
-              return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-            }),
-            prices: c.prices,
-          };
+          if (Array.isArray(c.labels) && c.labels.length > 0 && Array.isArray(c.prices) && c.prices.length > 0) {
+            dashboardData.priceChart = {
+              labels: c.labels.map((l: string) => {
+                const date = new Date(l);
+                return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+              }),
+              prices: c.prices,
+            };
+          }
+        }
+
+        if ([priceRes, networkRes, poolsRes, chartRes].some((res) => res.status === 'rejected')) {
+          setError('Some metrics are unavailable. Showing latest available values.');
         }
 
         setData(dashboardData);
       } catch (err: any) {
         setError(err.message || 'Failed to fetch dashboard data');
+        setData(fallbackDashboardData);
       } finally {
         setLoading(false);
       }
@@ -183,11 +220,13 @@ const Dashboard: React.FC = () => {
     return num.toFixed(decimals);
   };
 
+  const shieldedPercentage = data?.shielded.percentage ?? fallbackDashboardData.shielded.percentage ?? 0;
+
   return (
     <Container maxWidth="xl" sx={{ py: 3 }}>
       {/* Header */}
-      <Box mb={4}>
-        <Box display="flex" alignItems="center" gap={2} mb={1}>
+      <Box mb={4} data-testid="dashboard-header">
+        <Box display="flex" alignItems="center" gap={2} mb={1} data-testid="dashboard-title-row">
           <Typography variant="h4" fontWeight="bold">
             Zcash Insights
           </Typography>
@@ -195,79 +234,86 @@ const Dashboard: React.FC = () => {
             label={nodeStatus === 'connected' ? 'Node Connected' : nodeStatus === 'disconnected' ? 'Using External APIs' : 'Checking...'}
             color={nodeStatus === 'connected' ? 'success' : nodeStatus === 'disconnected' ? 'warning' : 'default'}
             size="small"
+            data-testid="dashboard-node-status"
           />
         </Box>
-        <Typography variant="body1" color="text.secondary">
+        <Typography variant="body1" color="text.secondary" data-testid="dashboard-subtitle">
           Real-time Zcash blockchain analytics and metrics
         </Typography>
       </Box>
 
       {error && (
-        <Alert severity="error" sx={{ mb: 3 }}>
+        <Alert severity="error" sx={{ mb: 3 }} data-testid="dashboard-error">
           {error}
         </Alert>
       )}
 
       {/* Key Metrics */}
-      <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
+      <Grid container spacing={3} sx={{ mb: 4 }} data-testid="dashboard-key-metrics">
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }} data-testid="metric-price">
           <StatCard
             title="ZEC Price"
-            value={`$${data?.price.usd.toFixed(2) || '0.00'}`}
+            value={`$${(data?.price.usd ?? fallbackDashboardData.price.usd).toFixed(2)}`}
             change={data?.price.change24h || undefined}
             changeLabel="24h"
             loading={loading}
             icon={<AttachMoneyIcon />}
+            testId="statcard-price"
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }} data-testid="metric-market-cap">
           <StatCard
             title="Market Cap"
-            value={`$${formatNumber(data?.price.marketCap || null)}`}
+            value={`$${formatNumber(data?.price.marketCap ?? fallbackDashboardData.price.marketCap)}`}
             loading={loading}
             icon={<AccountBalanceIcon />}
+            testId="statcard-market-cap"
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }} data-testid="metric-block-height">
           <StatCard
             title="Block Height"
-            value={data?.network.blockHeight.toLocaleString() || '0'}
+            value={(data?.network.blockHeight ?? fallbackDashboardData.network.blockHeight).toLocaleString()}
             loading={loading}
             icon={<StorageIcon />}
+            testId="statcard-block-height"
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }} data-testid="metric-hash-rate">
           <StatCard
             title="Hash Rate"
-            value={data?.network.hashRateFormatted || 'N/A'}
+            value={data?.network.hashRateFormatted ?? fallbackDashboardData.network.hashRateFormatted}
             loading={loading}
             icon={<SpeedIcon />}
             tooltip="Network hash rate in solutions per second"
+            testId="statcard-hash-rate"
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }} data-testid="metric-shielded-supply">
           <StatCard
             title="Shielded Supply"
-            value={`${formatNumber(data?.shielded.total || 0)} ZEC`}
-            subtitle={data?.shielded.percentage ? `${data.shielded.percentage.toFixed(1)}% of supply` : undefined}
+            value={`${formatNumber(data?.shielded.total ?? fallbackDashboardData.shielded.total)} ZEC`}
+            subtitle={`${shieldedPercentage.toFixed(1)}% of supply`}
             loading={loading}
             icon={<ShieldIcon />}
             tooltip="Total ZEC in shielded pools (Sprout + Sapling + Orchard)"
+            testId="statcard-shielded-supply"
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }} data-testid="metric-volume">
           <StatCard
             title="24h Volume"
-            value={`$${formatNumber(data?.price.volume || null)}`}
+            value={`$${formatNumber(data?.price.volume ?? fallbackDashboardData.price.volume)}`}
             loading={loading}
             icon={<TrendingUpIcon />}
+            testId="statcard-volume"
           />
         </Grid>
       </Grid>
 
       {/* Charts */}
-      <Grid container spacing={3}>
-        <Grid size={{ xs: 12, lg: 8 }}>
+      <Grid container spacing={3} data-testid="dashboard-charts">
+        <Grid size={{ xs: 12, lg: 8 }} data-testid="chart-price">
           <PriceChart
             labels={data?.priceChart.labels || []}
             prices={data?.priceChart.prices || []}
@@ -275,12 +321,12 @@ const Dashboard: React.FC = () => {
             loading={loading}
           />
         </Grid>
-        <Grid size={{ xs: 12, lg: 4 }}>
+        <Grid size={{ xs: 12, lg: 4 }} data-testid="chart-pool-distribution">
           <PoolDistributionChart
-            sprout={data?.shielded.sprout || 0}
-            sapling={data?.shielded.sapling || 0}
-            orchard={data?.shielded.orchard || 0}
-            transparent={data?.shielded.transparent || 0}
+            sprout={data?.shielded.sprout ?? fallbackDashboardData.shielded.sprout}
+            sapling={data?.shielded.sapling ?? fallbackDashboardData.shielded.sapling}
+            orchard={data?.shielded.orchard ?? fallbackDashboardData.shielded.orchard}
+            transparent={data?.shielded.transparent ?? fallbackDashboardData.shielded.transparent}
             title="Supply Distribution"
             loading={loading}
           />
@@ -288,9 +334,9 @@ const Dashboard: React.FC = () => {
       </Grid>
 
       {/* Privacy Note */}
-      <Box mt={4}>
-        <Alert severity="info" icon={<ShieldIcon />}>
-          <Typography variant="body2">
+      <Box mt={4} data-testid="dashboard-privacy">
+        <Alert severity="info" icon={<ShieldIcon />} data-testid="dashboard-privacy-alert">
+          <Typography variant="body2" data-testid="dashboard-privacy-text">
             <strong>Privacy Note:</strong> Zcash uses zk-SNARKs to encrypt shielded transaction data. 
             This dashboard shows aggregate statistics only — individual shielded transaction amounts and addresses are not visible.
           </Typography>

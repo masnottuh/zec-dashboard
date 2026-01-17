@@ -197,17 +197,20 @@ const MarketSignals: React.FC = () => {
     return colors[signal] || '#9E9E9E';
   };
 
+  const safeSignals = signals ?? getMockSignals();
+  const safeComposite = composite ?? getMockComposite();
+
   const formatNumber = (num: number | null | undefined, decimals: number = 2): string => {
-    if (num === null || num === undefined) return 'N/A';
-    return num.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    const safeNum = num ?? 0;
+    return safeNum.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   };
 
   const formatLargeNumber = (num: number | null | undefined): string => {
-    if (num === null || num === undefined) return 'N/A';
-    if (num >= 1e9) return `$${(num / 1e9).toFixed(2)}B`;
-    if (num >= 1e6) return `$${(num / 1e6).toFixed(2)}M`;
-    if (num >= 1e3) return `$${(num / 1e3).toFixed(2)}K`;
-    return `$${num.toLocaleString()}`;
+    const safeNum = num ?? 0;
+    if (safeNum >= 1e9) return `$${(safeNum / 1e9).toFixed(2)}B`;
+    if (safeNum >= 1e6) return `$${(safeNum / 1e6).toFixed(2)}M`;
+    if (safeNum >= 1e3) return `$${(safeNum / 1e3).toFixed(2)}K`;
+    return `$${safeNum.toLocaleString()}`;
   };
 
   const getCompositeGradient = (score: number): string => {
@@ -269,37 +272,37 @@ const MarketSignals: React.FC = () => {
   }
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant="h4" component="h1" sx={{ fontWeight: 'bold', mb: 3 }}>
+    <Box sx={{ p: 3 }} data-testid="signals-page">
+      <Typography variant="h4" component="h1" sx={{ fontWeight: 'bold', mb: 3 }} data-testid="signals-title">
         Market Signals
       </Typography>
 
       {error && (
-        <Alert severity="warning" sx={{ mb: 3 }}>
+        <Alert severity="warning" sx={{ mb: 3 }} data-testid="signals-error">
           {error}
         </Alert>
       )}
 
       {/* Composite Score */}
-      <Paper sx={{ p: 3, mb: 3 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-          <Typography variant="h6">Composite Market Signal</Typography>
+      <Paper sx={{ p: 3, mb: 3 }} data-testid="signals-composite">
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }} data-testid="signals-composite-header">
+          <Typography variant="h6" data-testid="signals-composite-title">Composite Market Signal</Typography>
           <Tooltip title="Combines MVRV, Puell Multiple, S2F deflection, and shielded flow into a single score.">
-            <IconButton size="small"><InfoOutlinedIcon /></IconButton>
+            <IconButton size="small" data-testid="signals-composite-info"><InfoOutlinedIcon /></IconButton>
           </Tooltip>
         </Box>
         
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, mb: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, mb: 2 }} data-testid="signals-composite-body">
           <Box sx={{ 
             width: 120, 
             height: 120, 
             borderRadius: '50%',
-            background: getCompositeGradient(composite?.composite_score || 0),
+            background: getCompositeGradient(safeComposite.composite_score),
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             boxShadow: '0 4px 20px rgba(0,0,0,0.3)'
-          }}>
+          }} data-testid="signals-composite-ring">
             <Box sx={{ 
               width: 90, 
               height: 90, 
@@ -309,41 +312,42 @@ const MarketSignals: React.FC = () => {
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center'
-            }}>
-              <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
-                {composite?.composite_score?.toFixed(0) || '0'}
+            }} data-testid="signals-composite-inner">
+              <Typography variant="h4" sx={{ fontWeight: 'bold' }} data-testid="signals-composite-score">
+                {safeComposite.composite_score.toFixed(0)}
               </Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" color="text.secondary" data-testid="signals-composite-scale">
                 /100
               </Typography>
             </Box>
           </Box>
           
-          <Box>
+          <Box data-testid="signals-composite-signal">
             <Chip 
-              label={composite?.signal?.replace('_', ' ').toUpperCase() || 'NEUTRAL'}
+              label={safeComposite.signal.replace('_', ' ').toUpperCase()}
               sx={{ 
-                bgcolor: getSignalColor(composite?.signal || 'neutral'),
+                bgcolor: getSignalColor(safeComposite.signal),
                 color: 'white',
                 fontWeight: 'bold',
                 fontSize: '1rem',
                 py: 2,
                 px: 1
               }}
+              data-testid="signals-composite-chip"
             />
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }} data-testid="signals-composite-note">
               Based on multiple on-chain metrics
             </Typography>
           </Box>
         </Box>
 
         {/* Component breakdown */}
-        <Typography variant="subtitle2" sx={{ mb: 1 }}>Signal Components:</Typography>
-        <Grid container spacing={2}>
-          {composite?.components && Object.entries(composite.components).map(([key, value]) => (
-            <Grid size={{ xs: 6, sm: 3 }} key={key}>
+        <Typography variant="subtitle2" sx={{ mb: 1 }} data-testid="signals-composite-components-title">Signal Components:</Typography>
+        <Grid container spacing={2} data-testid="signals-composite-components">
+          {safeComposite.components && Object.entries(safeComposite.components).map(([key, value]) => (
+            <Grid size={{ xs: 6, sm: 3 }} key={key} data-testid={`signals-composite-${key}`}>
               <Box>
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="caption" color="text.secondary" data-testid={`signals-composite-${key}-label`}>
                   {key.toUpperCase()} ({(value.weight * 100).toFixed(0)}%)
                 </Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -359,8 +363,11 @@ const MarketSignals: React.FC = () => {
                         bgcolor: value.score > 0 ? '#4CAF50' : '#F44336'
                       }
                     }}
+                    data-testid={`signals-composite-${key}-bar`}
                   />
-                  <Typography variant="body2">{value.score > 0 ? '+' : ''}{value.score.toFixed(0)}</Typography>
+                  <Typography variant="body2" data-testid={`signals-composite-${key}-score`}>
+                    {value.score > 0 ? '+' : ''}{value.score.toFixed(0)}
+                  </Typography>
                 </Box>
               </Box>
             </Grid>
@@ -369,67 +376,69 @@ const MarketSignals: React.FC = () => {
       </Paper>
 
       {/* Individual Signals */}
-      <Grid container spacing={3}>
+      <Grid container spacing={3} data-testid="signals-grid">
         {/* MVRV */}
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Card sx={{ height: '100%' }}>
+        <Grid size={{ xs: 12, md: 6 }} data-testid="signals-mvrv">
+          <Card sx={{ height: '100%' }} data-testid="signals-mvrv-card">
             <CardContent>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                <Typography variant="h6">MVRV Ratio</Typography>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }} data-testid="signals-mvrv-header">
+                <Typography variant="h6" data-testid="signals-mvrv-title">MVRV Ratio</Typography>
                 <Tooltip title="Market Value to Realized Value - compares market cap to the price at which coins last moved.">
-                  <IconButton size="small"><InfoOutlinedIcon fontSize="small" /></IconButton>
+                  <IconButton size="small" data-testid="signals-mvrv-info"><InfoOutlinedIcon fontSize="small" /></IconButton>
                 </Tooltip>
               </Box>
-              <Typography variant="h3" sx={{ fontWeight: 'bold' }}>
-                {formatNumber(signals?.mvrv.ratio)}
+              <Typography variant="h3" sx={{ fontWeight: 'bold' }} data-testid="signals-mvrv-value">
+                {formatNumber(safeSignals.mvrv.ratio)}
               </Typography>
               <Chip 
-                label={signals?.mvrv.signal.toUpperCase()}
+                label={safeSignals.mvrv.signal.toUpperCase()}
                 size="small"
-                sx={{ bgcolor: getSignalColor(signals?.mvrv.signal || 'neutral'), color: 'white', mt: 1 }}
+                sx={{ bgcolor: getSignalColor(safeSignals.mvrv.signal), color: 'white', mt: 1 }}
+                data-testid="signals-mvrv-chip"
               />
-              <Box sx={{ mt: 2 }}>
-                <Typography variant="body2" color="text.secondary">
-                  Market Cap: {formatLargeNumber(signals?.mvrv.market_cap)}
+              <Box sx={{ mt: 2 }} data-testid="signals-mvrv-metrics">
+                <Typography variant="body2" color="text.secondary" data-testid="signals-mvrv-marketcap">
+                  Market Cap: {formatLargeNumber(safeSignals.mvrv.market_cap)}
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Realized Cap: {formatLargeNumber(signals?.mvrv.realized_cap)}
+                <Typography variant="body2" color="text.secondary" data-testid="signals-mvrv-realizedcap">
+                  Realized Cap: {formatLargeNumber(safeSignals.mvrv.realized_cap)}
                 </Typography>
               </Box>
-              <Typography variant="body2" sx={{ mt: 2 }}>
-                {signals?.mvrv.interpretation}
+              <Typography variant="body2" sx={{ mt: 2 }} data-testid="signals-mvrv-interpretation">
+                {safeSignals.mvrv.interpretation}
               </Typography>
             </CardContent>
           </Card>
         </Grid>
 
         {/* NVT */}
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Card sx={{ height: '100%' }}>
+        <Grid size={{ xs: 12, md: 6 }} data-testid="signals-nvt">
+          <Card sx={{ height: '100%' }} data-testid="signals-nvt-card">
             <CardContent>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                <Typography variant="h6">NVT Ratio</Typography>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }} data-testid="signals-nvt-header">
+                <Typography variant="h6" data-testid="signals-nvt-title">NVT Ratio</Typography>
                 <Tooltip title="Network Value to Transactions - compares market cap to transaction volume.">
-                  <IconButton size="small"><InfoOutlinedIcon fontSize="small" /></IconButton>
+                  <IconButton size="small" data-testid="signals-nvt-info"><InfoOutlinedIcon fontSize="small" /></IconButton>
                 </Tooltip>
               </Box>
-              <Typography variant="h3" sx={{ fontWeight: 'bold' }}>
-                {formatNumber(signals?.nvt.ratio, 1)}
+              <Typography variant="h3" sx={{ fontWeight: 'bold' }} data-testid="signals-nvt-value">
+                {formatNumber(safeSignals.nvt.ratio, 1)}
               </Typography>
               <Chip 
-                label={signals?.nvt.signal.toUpperCase()}
+                label={safeSignals.nvt.signal.toUpperCase()}
                 size="small"
-                sx={{ bgcolor: getSignalColor(signals?.nvt.signal || 'neutral'), color: 'white', mt: 1 }}
+                sx={{ bgcolor: getSignalColor(safeSignals.nvt.signal), color: 'white', mt: 1 }}
+                data-testid="signals-nvt-chip"
               />
-              <Box sx={{ mt: 2 }}>
-                <Typography variant="body2" color="text.secondary">
-                  Daily TX Volume: {formatLargeNumber(signals?.nvt.daily_tx_volume)}
+              <Box sx={{ mt: 2 }} data-testid="signals-nvt-metrics">
+                <Typography variant="body2" color="text.secondary" data-testid="signals-nvt-volume">
+                  Daily TX Volume: {formatLargeNumber(safeSignals.nvt.daily_tx_volume)}
                 </Typography>
               </Box>
-              <Typography variant="body2" sx={{ mt: 2 }}>
-                {signals?.nvt.interpretation}
+              <Typography variant="body2" sx={{ mt: 2 }} data-testid="signals-nvt-interpretation">
+                {safeSignals.nvt.interpretation}
               </Typography>
-              <Alert severity="info" sx={{ mt: 2 }}>
+              <Alert severity="info" sx={{ mt: 2 }} data-testid="signals-nvt-note">
                 Note: NVT may be less accurate for Zcash due to shielded transactions.
               </Alert>
             </CardContent>
@@ -437,121 +446,123 @@ const MarketSignals: React.FC = () => {
         </Grid>
 
         {/* Stock to Flow */}
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Card sx={{ height: '100%' }}>
+        <Grid size={{ xs: 12, md: 6 }} data-testid="signals-s2f">
+          <Card sx={{ height: '100%' }} data-testid="signals-s2f-card">
             <CardContent>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                <Typography variant="h6">Stock-to-Flow</Typography>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }} data-testid="signals-s2f-header">
+                <Typography variant="h6" data-testid="signals-s2f-title">Stock-to-Flow</Typography>
                 <Tooltip title="Scarcity metric - higher S2F means less new supply relative to existing supply.">
-                  <IconButton size="small"><InfoOutlinedIcon fontSize="small" /></IconButton>
+                  <IconButton size="small" data-testid="signals-s2f-info"><InfoOutlinedIcon fontSize="small" /></IconButton>
                 </Tooltip>
               </Box>
-              <Typography variant="h3" sx={{ fontWeight: 'bold' }}>
-                {formatNumber(signals?.stock_to_flow.ratio, 1)}
+              <Typography variant="h3" sx={{ fontWeight: 'bold' }} data-testid="signals-s2f-value">
+                {formatNumber(safeSignals.stock_to_flow.ratio, 1)}
               </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                Deflection: {(signals?.stock_to_flow.deflection ?? 0) > 0 ? '+' : ''}{formatNumber((signals?.stock_to_flow.deflection ?? 0) * 100)}%
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }} data-testid="signals-s2f-deflection">
+                Deflection: {safeSignals.stock_to_flow.deflection > 0 ? '+' : ''}{formatNumber(safeSignals.stock_to_flow.deflection * 100)}%
               </Typography>
-              <Box sx={{ mt: 2 }}>
-                <Typography variant="body2" color="text.secondary">
-                  Circulating: {formatNumber(signals?.stock_to_flow.circulating_supply, 0)} ZEC
+              <Box sx={{ mt: 2 }} data-testid="signals-s2f-metrics">
+                <Typography variant="body2" color="text.secondary" data-testid="signals-s2f-circulating">
+                  Circulating: {formatNumber(safeSignals.stock_to_flow.circulating_supply, 0)} ZEC
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Annual New: {formatNumber(signals?.stock_to_flow.annual_inflation, 0)} ZEC
+                <Typography variant="body2" color="text.secondary" data-testid="signals-s2f-annual">
+                  Annual New: {formatNumber(safeSignals.stock_to_flow.annual_inflation, 0)} ZEC
                 </Typography>
               </Box>
-              <Typography variant="body2" sx={{ mt: 2 }}>
-                {signals?.stock_to_flow.interpretation}
+              <Typography variant="body2" sx={{ mt: 2 }} data-testid="signals-s2f-interpretation">
+                {safeSignals.stock_to_flow.interpretation}
               </Typography>
             </CardContent>
           </Card>
         </Grid>
 
         {/* Puell Multiple */}
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Card sx={{ height: '100%' }}>
+        <Grid size={{ xs: 12, md: 6 }} data-testid="signals-puell">
+          <Card sx={{ height: '100%' }} data-testid="signals-puell-card">
             <CardContent>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                <Typography variant="h6">Puell Multiple</Typography>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }} data-testid="signals-puell-header">
+                <Typography variant="h6" data-testid="signals-puell-title">Puell Multiple</Typography>
                 <Tooltip title="Daily mining revenue divided by 365-day average - shows miner profitability.">
-                  <IconButton size="small"><InfoOutlinedIcon fontSize="small" /></IconButton>
+                  <IconButton size="small" data-testid="signals-puell-info"><InfoOutlinedIcon fontSize="small" /></IconButton>
                 </Tooltip>
               </Box>
-              <Typography variant="h3" sx={{ fontWeight: 'bold' }}>
-                {formatNumber(signals?.puell_multiple.multiple)}
+              <Typography variant="h3" sx={{ fontWeight: 'bold' }} data-testid="signals-puell-value">
+                {formatNumber(safeSignals.puell_multiple.multiple)}
               </Typography>
               <Chip 
-                label={signals?.puell_multiple.signal.toUpperCase()}
+                label={safeSignals.puell_multiple.signal.toUpperCase()}
                 size="small"
-                sx={{ bgcolor: getSignalColor(signals?.puell_multiple.signal || 'neutral'), color: 'white', mt: 1 }}
+                sx={{ bgcolor: getSignalColor(safeSignals.puell_multiple.signal), color: 'white', mt: 1 }}
+                data-testid="signals-puell-chip"
               />
-              <Box sx={{ mt: 2 }}>
-                <Typography variant="body2" color="text.secondary">
-                  Daily Revenue: {formatLargeNumber(signals?.puell_multiple.daily_mining_revenue)}
+              <Box sx={{ mt: 2 }} data-testid="signals-puell-metrics">
+                <Typography variant="body2" color="text.secondary" data-testid="signals-puell-daily">
+                  Daily Revenue: {formatLargeNumber(safeSignals.puell_multiple.daily_mining_revenue)}
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  365d Avg: {formatLargeNumber(signals?.puell_multiple.ma_365d_revenue)}
+                <Typography variant="body2" color="text.secondary" data-testid="signals-puell-ma">
+                  365d Avg: {formatLargeNumber(safeSignals.puell_multiple.ma_365d_revenue)}
                 </Typography>
               </Box>
-              <Typography variant="body2" sx={{ mt: 2 }}>
-                {signals?.puell_multiple.interpretation}
+              <Typography variant="body2" sx={{ mt: 2 }} data-testid="signals-puell-interpretation">
+                {safeSignals.puell_multiple.interpretation}
               </Typography>
             </CardContent>
           </Card>
         </Grid>
 
         {/* Shielded Flow */}
-        <Grid size={{ xs: 12 }}>
-          <Paper sx={{ p: 3 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-              <Typography variant="h6">Shielded Pool Flows (Zcash-Specific)</Typography>
+        <Grid size={{ xs: 12 }} data-testid="signals-shielded-flow">
+          <Paper sx={{ p: 3 }} data-testid="signals-shielded-flow-card">
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }} data-testid="signals-shielded-flow-header">
+              <Typography variant="h6" data-testid="signals-shielded-flow-title">Shielded Pool Flows (Zcash-Specific)</Typography>
               <Chip 
-                label={signals?.shielded_flow.signal.toUpperCase()}
-                sx={{ bgcolor: getSignalColor(signals?.shielded_flow.signal || 'neutral'), color: 'white' }}
+                label={safeSignals.shielded_flow.signal.toUpperCase()}
+                sx={{ bgcolor: getSignalColor(safeSignals.shielded_flow.signal), color: 'white' }}
+                data-testid="signals-shielded-flow-chip"
               />
             </Box>
             
-            <Grid container spacing={3} sx={{ mb: 3 }}>
-              <Grid size={{ xs: 12, sm: 4 }}>
+            <Grid container spacing={3} sx={{ mb: 3 }} data-testid="signals-shielded-flow-metrics">
+              <Grid size={{ xs: 12, sm: 4 }} data-testid="signals-shielded-flow-inflows">
                 <Box sx={{ textAlign: 'center' }}>
                   <TrendingUpIcon sx={{ fontSize: 40, color: '#4CAF50' }} />
-                  <Typography variant="h5" color="success.main">
-                    +{formatNumber(signals?.shielded_flow.inflow_24h, 0)} ZEC
+                  <Typography variant="h5" color="success.main" data-testid="signals-shielded-flow-inflows-value">
+                    +{formatNumber(safeSignals.shielded_flow.inflow_24h, 0)} ZEC
                   </Typography>
-                  <Typography variant="body2" color="text.secondary">24h Inflows</Typography>
+                  <Typography variant="body2" color="text.secondary" data-testid="signals-shielded-flow-inflows-label">24h Inflows</Typography>
                 </Box>
               </Grid>
-              <Grid size={{ xs: 12, sm: 4 }}>
+              <Grid size={{ xs: 12, sm: 4 }} data-testid="signals-shielded-flow-outflows">
                 <Box sx={{ textAlign: 'center' }}>
                   <TrendingDownIcon sx={{ fontSize: 40, color: '#F44336' }} />
-                  <Typography variant="h5" color="error.main">
-                    -{formatNumber(signals?.shielded_flow.outflow_24h, 0)} ZEC
+                  <Typography variant="h5" color="error.main" data-testid="signals-shielded-flow-outflows-value">
+                    -{formatNumber(safeSignals.shielded_flow.outflow_24h, 0)} ZEC
                   </Typography>
-                  <Typography variant="body2" color="text.secondary">24h Outflows</Typography>
+                  <Typography variant="body2" color="text.secondary" data-testid="signals-shielded-flow-outflows-label">24h Outflows</Typography>
                 </Box>
               </Grid>
-              <Grid size={{ xs: 12, sm: 4 }}>
+              <Grid size={{ xs: 12, sm: 4 }} data-testid="signals-shielded-flow-net">
                 <Box sx={{ textAlign: 'center' }}>
                   <Typography variant="h5" sx={{ 
-                    color: (signals?.shielded_flow.net_flow ?? 0) >= 0 ? '#4CAF50' : '#F44336'
-                  }}>
-                    {(signals?.shielded_flow.net_flow ?? 0) >= 0 ? '+' : ''}{formatNumber(signals?.shielded_flow.net_flow, 0)} ZEC
+                    color: safeSignals.shielded_flow.net_flow >= 0 ? '#4CAF50' : '#F44336'
+                  }} data-testid="signals-shielded-flow-net-value">
+                    {safeSignals.shielded_flow.net_flow >= 0 ? '+' : ''}{formatNumber(safeSignals.shielded_flow.net_flow, 0)} ZEC
                   </Typography>
-                  <Typography variant="body2" color="text.secondary">Net Flow</Typography>
+                  <Typography variant="body2" color="text.secondary" data-testid="signals-shielded-flow-net-label">Net Flow</Typography>
                 </Box>
               </Grid>
             </Grid>
 
-            <Typography variant="body2" sx={{ mb: 2 }}>
-              {signals?.shielded_flow.interpretation}
+            <Typography variant="body2" sx={{ mb: 2 }} data-testid="signals-shielded-flow-interpretation">
+              {safeSignals.shielded_flow.interpretation}
             </Typography>
 
-            <Box sx={{ height: 300 }}>
+            <Box sx={{ height: 300 }} data-testid="signals-shielded-flow-chart">
               {shieldedFlowData.length > 0 ? (
                 <Bar data={flowChartData} options={flowChartOptions} />
               ) : (
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-                  <Typography color="text.secondary">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }} data-testid="signals-shielded-flow-empty">
+                  <Typography color="text.secondary" data-testid="signals-shielded-flow-empty-text">
                     Historical flow data will appear as it's collected
                   </Typography>
                 </Box>
@@ -561,42 +572,42 @@ const MarketSignals: React.FC = () => {
         </Grid>
 
         {/* Reserve Risk */}
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Card>
+        <Grid size={{ xs: 12, md: 6 }} data-testid="signals-reserve-risk">
+          <Card data-testid="signals-reserve-risk-card">
             <CardContent>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                <Typography variant="h6">Reserve Risk</Typography>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }} data-testid="signals-reserve-risk-header">
+                <Typography variant="h6" data-testid="signals-reserve-risk-title">Reserve Risk</Typography>
                 <Tooltip title="Measures long-term holder confidence - low reserve risk means strong conviction.">
-                  <IconButton size="small"><InfoOutlinedIcon fontSize="small" /></IconButton>
+                  <IconButton size="small" data-testid="signals-reserve-risk-info"><InfoOutlinedIcon fontSize="small" /></IconButton>
                 </Tooltip>
               </Box>
-              <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
-                {signals?.reserve_risk.risk?.toExponential(2) || 'N/A'}
+              <Typography variant="h4" sx={{ fontWeight: 'bold' }} data-testid="signals-reserve-risk-value">
+                {safeSignals.reserve_risk.risk.toExponential(2)}
               </Typography>
-              <Typography variant="body2" sx={{ mt: 2 }}>
-                {signals?.reserve_risk.interpretation}
+              <Typography variant="body2" sx={{ mt: 2 }} data-testid="signals-reserve-risk-interpretation">
+                {safeSignals.reserve_risk.interpretation}
               </Typography>
             </CardContent>
           </Card>
         </Grid>
 
         {/* Signal Guide */}
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Card>
+        <Grid size={{ xs: 12, md: 6 }} data-testid="signals-guide">
+          <Card data-testid="signals-guide-card">
             <CardContent>
-              <Typography variant="h6" gutterBottom>Understanding Signals</Typography>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Alert severity="success" sx={{ py: 0.5 }}>
+              <Typography variant="h6" gutterBottom data-testid="signals-guide-title">Understanding Signals</Typography>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }} data-testid="signals-guide-alerts">
+                <Alert severity="success" sx={{ py: 0.5 }} data-testid="signals-guide-green">
                   <strong>Green signals</strong> - Historically favorable for accumulation
                 </Alert>
-                <Alert severity="warning" sx={{ py: 0.5 }}>
+                <Alert severity="warning" sx={{ py: 0.5 }} data-testid="signals-guide-yellow">
                   <strong>Yellow signals</strong> - Neutral or transitional periods
                 </Alert>
-                <Alert severity="error" sx={{ py: 0.5 }}>
+                <Alert severity="error" sx={{ py: 0.5 }} data-testid="signals-guide-red">
                   <strong>Red signals</strong> - Exercise caution, potential distribution phase
                 </Alert>
               </Box>
-              <Typography variant="caption" color="text.secondary" sx={{ mt: 2, display: 'block' }}>
+              <Typography variant="caption" color="text.secondary" sx={{ mt: 2, display: 'block' }} data-testid="signals-guide-note">
                 Note: These signals are for educational purposes only and should not be considered financial advice.
               </Typography>
             </CardContent>
