@@ -1,28 +1,31 @@
 version: '3.8'
 
 services:
-  zcash-node:
-    image: electriccoinco/zcashd:latest
-    container_name: zcash-node
+  zebra-node:
+    image: zfnd/zebra:latest
+    container_name: zebra-node
+    environment:
+      # Enable RPC server on all interfaces
+      - ZEBRA_RPC__LISTEN_ADDR=0.0.0.0:8232
+      # Disable cookie auth for easier integration
+      - ZEBRA_RPC__ENABLE_COOKIE_AUTH=false
+      # Network configuration (mainnet by default)
+      - ZEBRA_NETWORK__NETWORK=Mainnet
+      # Health endpoints for monitoring
+      - ZEBRA_HEALTH__LISTEN_ADDR=0.0.0.0:8080
     volumes:
-      - ./db/zcash-data:/root/.zcash
-    command: >
-      zcashd
-      -regtest=0
-      -txindex=1
-      -rpcbind=0.0.0.0
-      -rpcallowip=0.0.0.0/0
-      -rpcuser=user
-      -rpcpassword=pass
-      -printtoconsole
+      - zebra-cache:/home/zebra/.cache/zebra
     ports:
-      - "8232:8232"
+      - "8232:8232"   # RPC port
+      - "8233:8233"   # P2P port
+      - "8080:8080"   # Health endpoints
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "zcash-cli", "-rpcuser=user", "-rpcpassword=pass", "getblockchaininfo"]
+      test: ["CMD", "curl", "-f", "http://localhost:8080/healthy"]
       interval: 30s
       timeout: 10s
       retries: 5
+      start_period: 60s
 
   timescale-db:
     image: timescale/timescaledb:latest-pg16
@@ -48,15 +51,18 @@ services:
       dockerfile: Dockerfile
     container_name: zcash-backend
     environment:
-      - ZCASH_RPC_URL=http://zcash-node:8232
-      - ZCASH_RPC_USER=user
-      - ZCASH_RPC_PASS=pass
+      # Zebra RPC (no auth when cookie auth is disabled)
+      - ZCASH_RPC_URL=http://zebra-node:8232
+      - ZCASH_RPC_USER=
+      - ZCASH_RPC_PASS=
       - DB_URL=postgresql+psycopg2://admin:securepass@timescale-db:5432/zcash_insights
     ports:
       - "8000:8000"
     depends_on:
-      - zcash-node
-      - timescale-db
+      timescale-db:
+        condition: service_healthy
+      zebra-node:
+        condition: service_started
     restart: unless-stopped
 
   frontend:
@@ -73,3 +79,7 @@ services:
 networks:
   default:
     name: zcash-network
+
+volumes:
+  zebra-cache:
+    name: zebra-cache

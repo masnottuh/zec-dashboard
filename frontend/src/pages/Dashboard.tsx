@@ -192,8 +192,8 @@ const Dashboard: React.FC = () => {
             Zcash Insights
           </Typography>
           <Chip
-            label={nodeStatus === 'connected' ? 'Node Connected' : nodeStatus === 'disconnected' ? 'Node Offline' : 'Checking...'}
-            color={nodeStatus === 'connected' ? 'success' : nodeStatus === 'disconnected' ? 'error' : 'default'}
+            label={nodeStatus === 'connected' ? 'Node Connected' : nodeStatus === 'disconnected' ? 'Using External APIs' : 'Checking...'}
+            color={nodeStatus === 'connected' ? 'success' : nodeStatus === 'disconnected' ? 'warning' : 'default'}
             size="small"
           />
         </Box>

@@ -36,6 +36,11 @@ class Settings(BaseSettings):
         """Parse CORS origins from comma-separated string."""
         return [origin.strip() for origin in self.cors_origins.split(",")]
     
+    @property
+    def database_url(self) -> str:
+        """Alias for db_url for backward compatibility."""
+        return self.db_url
+    
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"

@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 import pandas as pd
 
 from ..models import get_db, DetailedNetworkMetric
-from ..services.zcash_rpc import ZcashRPC
+from ..services.zcash_rpc import ZcashRPCClient as ZcashRPC
 
 router = APIRouter(prefix="/detailed-network", tags=["Detailed Network Activity"])
 

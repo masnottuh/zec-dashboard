@@ -79,9 +79,14 @@ class ZcashRPCClient:
         }
         
         try:
+            # Only use auth if credentials are provided (Zebra doesn't require auth)
+            auth = None
+            if self.user and self.password:
+                auth = (self.user, self.password)
+            
             response = requests.post(
                 self.url,
-                auth=(self.user, self.password),
+                auth=auth,
                 headers={"Content-Type": "application/json"},
                 data=json.dumps(payload),
                 timeout=30
